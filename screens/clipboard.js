@@ -1,7 +1,8 @@
-import { Alert, StyleSheet, View, Text, Image, StatusBar, Pressable, TextInput, Platform } from "react-native";
+import { Alert, StyleSheet, Image, StatusBar, Pressable, TextInput, Platform, ScrollView } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SERVER_URL } from "../config/runtimeConfig";
 import { useEffect, useRef, useState } from "react";
+import { Text, XStack, YStack } from 'tamagui';
 import * as clipboard from 'expo-clipboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Notification from 'expo-notifications';
@@ -26,6 +27,7 @@ import LaptopIcon from '../assets/images/laptop.png';
 import SendIcon from "../assets/images/send.png";
 import Navbar from "./components/navbar";
 import Offline from "./components/offline";
+import { ScreenShell, SectionHeader, StatusPill, Surface, colors } from "./components/designSystem";
 
 //etablishes a socket connection to the server 
 const socket = createClipSyncSocket();
@@ -42,6 +44,35 @@ const VOLATILE_REMOTE_DEVICE_FIELDS = new Set([
 const logSocketDebug = (...args) => {
     if (globalThis?.__CLIPSYNC_SOCKET_DEBUG__ === true) {
         console.log(...args);
+    }
+};
+
+export const setStorageItemGracefully = async ({
+    storage = AsyncStorage,
+    key,
+    value,
+    log = console.log,
+} = {}) => {
+    try {
+        await storage?.setItem?.(key, value);
+        return true;
+    } catch (error) {
+        log('AsyncStorage setItem failed:', error);
+        return false;
+    }
+};
+
+export const runSocketAsyncHandler = async (
+    label,
+    handler,
+    log = console.log
+) => {
+    try {
+        await handler();
+        return true;
+    } catch (error) {
+        log(`Socket handler failed: ${label}`, error);
+        return false;
     }
 };
 
@@ -191,7 +222,8 @@ export const handleRemoteClipboardReceive = async ({
         await setStringAsync(message);
     } catch (error) {
         clearRemoteClipboardSuppression(remoteClipboardSuppressionRef, message);
-        throw error;
+        log('Remote clipboard apply failed:', error);
+        return false;
     }
     return true;
 };
@@ -202,15 +234,21 @@ export const handleClipboardChange = async ({
     setCopiedMsg,
     remoteClipboardSuppressionRef,
     now,
+    log = console.log,
 } = {}) => {
-    const text = await getStringAsync();
-    if (shouldSuppressRemoteClipboardEcho(remoteClipboardSuppressionRef, text, { now })) {
+    try {
+        const text = await getStringAsync();
+        if (shouldSuppressRemoteClipboardEcho(remoteClipboardSuppressionRef, text, { now })) {
+            return false;
+        }
+
+        await storage.setItem('clipboard', text);
+        setCopiedMsg(text);
+        return true;
+    } catch (error) {
+        log('Foreground clipboard listener failed:', error);
         return false;
     }
-
-    await storage.setItem('clipboard', text);
-    setCopiedMsg(text);
-    return true;
 };
 
 export const getInitialServiceStarted = (keyboardStatus) => Boolean(keyboardStatus?.syncEnabled);
@@ -403,10 +441,25 @@ export const startConfiguredClipboardService = async ({
     log = console.log,
 } = {}) => {
     if (typeof resetSnapshotLifecycle === 'function') {
-        resetSnapshotLifecycle(snapshotLifecycle);
+        try {
+            resetSnapshotLifecycle(snapshotLifecycle);
+        } catch (error) {
+            log('snapshot lifecycle reset failed:', error);
+        }
     }
 
-    const userResult = await loadUser();
+    let userResult;
+    try {
+        userResult = await loadUser();
+    } catch (error) {
+        log('service start failed:', error);
+        return {
+            started: false,
+            reason: 'user_load_failed',
+            error,
+        };
+    }
+
     if (!userResult?.authenticated) {
         log('service start skipped: authenticated user unavailable');
         return {
@@ -425,13 +478,88 @@ export const startConfiguredClipboardService = async ({
         };
     }
 
+    try {
+        startService();
+    } catch (error) {
+        log('service start failed:', error);
+        return {
+            started: false,
+            reason: 'service_start_failed',
+            error,
+            userResult,
+        };
+    }
+
     setStart(true);
-    startService();
     log('service started');
     return {
         started: true,
         userResult,
     };
+};
+
+export const stopConfiguredClipboardService = ({
+    socket: stopSocket,
+    resetSnapshotLifecycle = resetDeviceSnapshotLifecycle,
+    snapshotLifecycle,
+    setRemoteDevices,
+    setStart,
+    setNativeClipboardStatus,
+    stopService,
+    log = console.log,
+} = {}) => {
+    let stopped = true;
+
+    if (typeof resetSnapshotLifecycle === 'function') {
+        try {
+            resetSnapshotLifecycle(snapshotLifecycle);
+        } catch (error) {
+            stopped = false;
+            log('snapshot lifecycle reset failed:', error);
+        }
+    }
+
+    try {
+        stopSocket?.emit?.(SOCKET_EVENTS.DEVICE_DISCONNECT);
+    } catch (error) {
+        stopped = false;
+        log('socket disconnect emit failed:', error);
+    }
+
+    if (typeof setRemoteDevices === 'function') {
+        setRemoteDevices(clearRemoteDevicesOnLocalDisconnect);
+    }
+
+    try {
+        stopSocket?.close?.();
+    } catch (error) {
+        stopped = false;
+        log('socket close failed:', error);
+    }
+
+    if (typeof setStart === 'function') {
+        setStart(false);
+    }
+
+    if (typeof setNativeClipboardStatus === 'function') {
+        setNativeClipboardStatus(prevStatus => ({
+            ...prevStatus,
+            syncEnabled: false,
+        }));
+    }
+
+    try {
+        stopService?.();
+    } catch (error) {
+        stopped = false;
+        log('native service stop failed:', error);
+    }
+
+    if (stopped) {
+        log('service stopped');
+    }
+
+    return { stopped };
 };
 
 export const loadAuthenticatedUser = async ({
@@ -446,54 +574,65 @@ export const loadAuthenticatedUser = async ({
     serverUrl = SERVER_URL,
     log = console.log,
 } = {}) => {
-    const response = await fetchImpl(userUrl, {
-        method: 'GET',
-        credentials: 'include',
-    });
+    try {
+        const response = await fetchImpl(userUrl, {
+            method: 'GET',
+            credentials: 'include',
+        });
 
-    if (!response.ok) {
+        if (!response.ok) {
+            return {
+                authenticated: false,
+                reason: 'user_request_failed',
+                status: response.status,
+            };
+        }
+
+        const data = await response.json();
+        setUser(prevVal => ({ ...prevVal, name: data.name, email: data.email, id: data._id, hasInfo: true }));
+
+        //stores the user data in local AsyncStorage
+        await storage.setItem("id", data._id);
+        await storage.setItem("name", data.name);
+        await storage.setItem("email", data.email);
+
+        const stableDeviceId = await getDeviceId();
+        if (localDeviceIdRef) {
+            localDeviceIdRef.current = stableDeviceId;
+        }
+
+        const syncConfig = await configureSync({
+            clipsync,
+            serverUrl,
+            deviceId: stableDeviceId,
+        });
+        if (!syncConfig.configured) {
+            log("Native sync config skipped:", syncConfig.reason);
+        }
+
+        log("clipboard.js user data added!");
+        return {
+            authenticated: true,
+            data,
+            syncConfig,
+        };
+    } catch (error) {
+        log('Authenticated user load failed:', error);
         return {
             authenticated: false,
-            reason: 'user_request_failed',
-            status: response.status,
+            reason: 'user_load_failed',
+            error,
         };
     }
-
-    const data = await response.json();
-    setUser(prevVal => ({ ...prevVal, name: data.name, email: data.email, id: data._id, hasInfo: true }));
-
-    //stores the user data in local AsyncStorage
-    await storage.setItem("id", data._id);
-    await storage.setItem("name", data.name);
-    await storage.setItem("email", data.email);
-
-    const stableDeviceId = await getDeviceId();
-    if (localDeviceIdRef) {
-        localDeviceIdRef.current = stableDeviceId;
-    }
-
-    const syncConfig = await configureSync({
-        clipsync,
-        serverUrl,
-        deviceId: stableDeviceId,
-    });
-    if (!syncConfig.configured) {
-        log("Native sync config skipped:", syncConfig.reason);
-    }
-
-    log("clipboard.js user data added!");
-    return {
-        authenticated: true,
-        data,
-        syncConfig,
-    };
 };
 
 const Clipboard = ({ navigation, route }) => {
     //sets status bar color same as the navbar 
     useEffect(() => {
-        StatusBar.setBackgroundColor("#181818");
-    })
+        if (Platform.OS === 'android') {
+            StatusBar.setBackgroundColor(colors.bg);
+        }
+    }, [])
 
     //const internet status function
     const isOnline = useIsConnected();
@@ -536,7 +675,10 @@ const Clipboard = ({ navigation, route }) => {
     useEffect(() => {
         if (isOnline === false) {
             setServerStatus('false');
-            AsyncStorage.setItem('serverStatus', 'false');
+            void setStorageItemGracefully({
+                key: 'serverStatus',
+                value: 'false',
+            });
         }
 
     }, [isOnline])
@@ -547,18 +689,22 @@ const Clipboard = ({ navigation, route }) => {
         }
 
         let mounted = true;
-        Clipsync.getKeyboardStatus(
-            (status) => {
-                if (mounted) {
-                    setNativeClipboardStatus(status);
-                }
-                return applyInitialServiceStatus(status, setStart, {
-                    hasUserTouched: () => serviceTouchedRef.current,
-                    isMounted: () => mounted,
-                });
-            },
-            (error) => console.log("Keyboard status error:", error)
-        );
+        try {
+            Clipsync.getKeyboardStatus(
+                (status) => {
+                    if (mounted) {
+                        setNativeClipboardStatus(status);
+                    }
+                    return applyInitialServiceStatus(status, setStart, {
+                        hasUserTouched: () => serviceTouchedRef.current,
+                        isMounted: () => mounted,
+                    });
+                },
+                (error) => console.log("Keyboard status error:", error)
+            );
+        } catch (error) {
+            console.log("Keyboard status error:", error);
+        }
 
         return () => {
             mounted = false;
@@ -574,19 +720,28 @@ const Clipboard = ({ navigation, route }) => {
             console.log("server status: ", statusCode);
 
             if (statusCode === 200) {
-                AsyncStorage.setItem('serverStatus', 'true');
+                void setStorageItemGracefully({
+                    key: 'serverStatus',
+                    value: 'true',
+                });
                 setServerStatus('true');
             }
             else {
-                AsyncStorage.setItem('serverStatus', 'false');
+                void setStorageItemGracefully({
+                    key: 'serverStatus',
+                    value: 'false',
+                });
                 setServerStatus('false');
             }
 
         }
         catch (error) {
             // Handle fetch error
-            console.error('Error checking server status:', error.message);
-            AsyncStorage.setItem('serverStatus', 'false');
+            console.log('Error checking server status:', error.message);
+            void setStorageItemGracefully({
+                key: 'serverStatus',
+                value: 'false',
+            });
             setServerStatus('false');
         }
     }
@@ -596,7 +751,10 @@ const Clipboard = ({ navigation, route }) => {
         let timer;
         if (shouldScheduleServerStatusReset(serverStatus)) {
             timer = setTimeout(() => {
-                AsyncStorage.setItem('serverStatus', 'null');
+                void setStorageItemGracefully({
+                    key: 'serverStatus',
+                    value: 'null',
+                });
                 setServerStatus('null');
                 console.log("timeout successfully");
             }, 2 * 60 * 1000); //2 minutes
@@ -618,10 +776,14 @@ const Clipboard = ({ navigation, route }) => {
     useEffect(() => {
         //function asking for notification permission
         const NotifPermission = async () => {
-            const { status } = await Notification.requestPermissionsAsync();
+            try {
+                const { status } = await Notification.requestPermissionsAsync();
 
-            if (status !== 'granted')
-                Alert.alert("failed to get permission");
+                if (status !== 'granted')
+                    Alert.alert("failed to get permission");
+            } catch (error) {
+                console.log("Notification permission request failed:", error);
+            }
         }
         NotifPermission();
     }, []);
@@ -683,73 +845,86 @@ const Clipboard = ({ navigation, route }) => {
 
     //react event listener listens for change in socket
     useEffect(() => {
-        const onClipboardReceive = async (data) => {
-            await handleRemoteClipboardReceive({
+        const onClipboardReceive = (data) => {
+            void runSocketAsyncHandler('clipboard receive', async () => handleRemoteClipboardReceive({
                 data,
                 clipsyncModule: Clipsync,
                 platformOS: Platform.OS,
                 nativeClipboardStatus,
                 remoteClipboardSuppressionRef,
+            }));
+        };
+
+        const onDevicesSnapshot = (data) => {
+            void runSocketAsyncHandler('devices snapshot', async () => {
+                logSocketDebug("devices snapshot:", data);
+                if (!localDeviceIdRef.current) {
+                    localDeviceIdRef.current = await getStableAndroidDeviceId();
+                }
+                snapshotModeRef.current = true;
+                setRemoteDevices(prevVal => reconcileRemoteDevicesSnapshot(prevVal, data, localDeviceIdRef.current));
             });
         };
 
-        const onDevicesSnapshot = async (data) => {
-            logSocketDebug("devices snapshot:", data);
-            if (!localDeviceIdRef.current) {
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
-            }
-            snapshotModeRef.current = true;
-            setRemoteDevices(prevVal => reconcileRemoteDevicesSnapshot(prevVal, data, localDeviceIdRef.current));
+        const onDeviceConnected = (data) => {
+            void runSocketAsyncHandler('device connected', async () => {
+                logSocketDebug("data of devices recieved", data);
+                if (!localDeviceIdRef.current) {
+                    localDeviceIdRef.current = await getStableAndroidDeviceId();
+                }
+                setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
+                    localDeviceId: localDeviceIdRef.current,
+                    snapshotActive: snapshotModeRef.current,
+                }));
+                await emitAndroidDeviceInfo(socket);
+            });
         };
 
-        const onDeviceConnected = async (data) => {
-            logSocketDebug("data of devices recieved", data);
-            if (!localDeviceIdRef.current) {
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
-            }
-            setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
-                localDeviceId: localDeviceIdRef.current,
-                snapshotActive: snapshotModeRef.current,
-            }));
-            await emitAndroidDeviceInfo(socket);
+        const onDeviceExisting = (data) => {
+            void runSocketAsyncHandler('device existing', async () => {
+                logSocketDebug("existing connection:", data);
+                if (!localDeviceIdRef.current) {
+                    localDeviceIdRef.current = await getStableAndroidDeviceId();
+                }
+                setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
+                    localDeviceId: localDeviceIdRef.current,
+                    snapshotActive: snapshotModeRef.current,
+                }));
+            });
         };
 
-        const onDeviceExisting = async (data) => {
-            logSocketDebug("existing connection:", data);
-            if (!localDeviceIdRef.current) {
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
-            }
-            setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
-                localDeviceId: localDeviceIdRef.current,
-                snapshotActive: snapshotModeRef.current,
-            }));
-        };
-
-        const onDeviceSendInfo = async () => {
-            await emitAndroidDeviceInfo(socket);
+        const onDeviceSendInfo = () => {
+            void runSocketAsyncHandler('device send info', async () => {
+                await emitAndroidDeviceInfo(socket);
+            });
         };
 
         const onDeviceDisconnected = (data) => {
-            setRemoteDevices(prevVal => removeRemoteDevice(prevVal, data, {
-                snapshotActive: snapshotModeRef.current,
-            }));
-            logSocketDebug("device disconnected: ", data.device_id ?? data.id);
+            void runSocketAsyncHandler('device disconnected', async () => {
+                setRemoteDevices(prevVal => removeRemoteDevice(prevVal, data, {
+                    snapshotActive: snapshotModeRef.current,
+                }));
+                logSocketDebug("device disconnected: ", data?.device_id ?? data?.id);
+            });
         };
 
         const onSocketPing = () => {
             logSocketDebug("socket is working and recieving packets of data!");
         };
 
-        const onSocketError = async (error) => {
-            console.log("Error in socket connection: ", error);
-            await socket.connect();
+        const onSocketError = (error) => {
+            void runSocketAsyncHandler('socket error', async () => {
+                console.log("Error in socket connection: ", error);
+                await socket.connect();
+            });
         };
 
         const onSocketReconnect = () => {
-            handleAndroidSocketReconnect({
-                socket,
-                snapshotLifecycle: snapshotModeRef,
-            });
+            void runSocketAsyncHandler('socket reconnect', async () => handleAndroidSocketReconnect({
+                    socket,
+                    snapshotLifecycle: snapshotModeRef,
+                })
+            );
         };
 
         socket.on(SOCKET_EVENTS.CLIPBOARD_RECEIVE, onClipboardReceive);
@@ -784,8 +959,8 @@ const Clipboard = ({ navigation, route }) => {
     }, [nativeClipboardStatus]);
 
     //handle clipboard change 
-    const handleCliboardChange = async () => {
-        await handleClipboardChange({
+    const handleCliboardChange = () => {
+        void handleClipboardChange({
             remoteClipboardSuppressionRef,
             setCopiedMsg,
         });
@@ -797,10 +972,20 @@ const Clipboard = ({ navigation, route }) => {
             return;
         }
 
-        const listener = clipboard.addClipboardListener(handleCliboardChange);
+        let listener;
+        try {
+            listener = clipboard.addClipboardListener(handleCliboardChange);
+        } catch (error) {
+            console.log('Foreground clipboard listener registration failed:', error);
+            return;
+        }
 
         return () => {
-            listener.remove();
+            try {
+                listener?.remove?.();
+            } catch (error) {
+                console.log('Foreground clipboard listener cleanup failed:', error);
+            }
         }
 
     }, [nativeClipboardStatus]);
@@ -811,20 +996,15 @@ const Clipboard = ({ navigation, route }) => {
 
             //checks if user info is retrieved i.e. socket is connected 
             if (user.hasInfo === true) {
-                emitClipboardMessage(socket, copiedMsg);
+                try {
+                    emitClipboardMessage(socket, copiedMsg);
+                } catch (error) {
+                    console.log('Clipboard socket emit failed:', error);
+                }
             }
         }
 
     }, [copiedMsg]);
-
-    const stopService = () => {
-        resetDeviceSnapshotLifecycle(snapshotModeRef);
-        socket.emit(SOCKET_EVENTS.DEVICE_DISCONNECT);
-        setRemoteDevices(clearRemoteDevicesOnLocalDisconnect);
-
-        //closes socket connection
-        socket.close();
-    };
 
     //handles starting and stopping socket service
     const handleService = async () => {
@@ -848,14 +1028,14 @@ const Clipboard = ({ navigation, route }) => {
         }
 
         if (start) {
-            stopService();
-            setStart(false);
-            setNativeClipboardStatus(prevStatus => ({
-                ...prevStatus,
-                syncEnabled: false,
-            }));
-            Clipsync.stopService()
-            console.log('service stopped');
+            stopConfiguredClipboardService({
+                socket,
+                snapshotLifecycle: snapshotModeRef,
+                setRemoteDevices,
+                setStart,
+                setNativeClipboardStatus,
+                stopService: () => Clipsync.stopService(),
+            });
             return;
         }
 
@@ -867,129 +1047,247 @@ const Clipboard = ({ navigation, route }) => {
         setCopiedMsg(text);
     }
 
+    const serverStatusLabel =
+        serverStatus === 'true'
+            ? 'Server Online'
+            : serverStatus === 'false'
+                ? 'Server Offline'
+                : 'Server Unchecked';
+    const serverStatusTone =
+        serverStatus === 'true'
+            ? 'success'
+            : serverStatus === 'false'
+                ? 'danger'
+                : 'warning';
+    const imeLabel = nativeClipboardStatus?.selected ? 'IME selected' : 'IME setup pending';
+    const serviceLabel = start ? 'Background sync active' : 'Service paused';
+
     return (
         <SafeAreaView style={styles.safeArea}>
-            <View style={styles.clipboard}>
+            <ScreenShell>
                 <Navbar navigator={navigation} route={route} style={styles.navbar} />
-                <View style={styles.server_status}>
-                    <Text style={[styles.device_text, styles.status_text]}>Server Status: {serverStatus !== "null" ? ((serverStatus === 'true') ? 'Online🟢' : 'Offline🔴') : null}</Text>
-                    {serverStatus === 'null' ? <ButtonThemed
-                        text={'check Status'}
-                        onPress={checkServerStatus}
-                        type='serverStatus'
-                    // fontFamily={"JetBrainsMonoLight"}
-                    /> : null}
-                </View>
-                <ButtonThemed
-                    text={start ? 'Stop Service' : 'Start Service'}
-                    onPress={handleService}
-                    type='normal'
-                // fontFamily={"JetBrainsMonoLight"}
-                />
-                <View style={styles.sendInfo}>
-                    <TextInput
-                        style={styles.input_clip}
-                        onChangeText={(e) => setText(e)}
-                        value={text}
-                        autoCorrect={false}
-                    />
-                    <Pressable onPress={handleSend}>
-                        <Image source={SendIcon} alt="send logo" style={[styles.device_image, styles.input_send]} />
-                    </Pressable>
-                </View>
-                <Text style={styles.heading}>Connected Devices</Text>
+                <ScrollView
+                    contentContainerStyle={styles.content}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    <Surface style={styles.heroCard}>
+                        <XStack style={styles.statusRow}>
+                            <StatusPill tone={serverStatusTone}>{serverStatusLabel}</StatusPill>
+                            {serverStatus === 'null' ? <ButtonThemed
+                                text={'check Status'}
+                                onPress={checkServerStatus}
+                                type='serverStatus'
+                            /> : null}
+                        </XStack>
+                        <SectionHeader eyebrow="Android node" title="Sync console">
+                            Keep the foreground service and IME path connected to your private room.
+                        </SectionHeader>
+                        <XStack style={styles.signalRow}>
+                            <StatusPill tone={start ? 'success' : 'warning'}>{serviceLabel}</StatusPill>
+                            <StatusPill tone={nativeClipboardStatus?.selected ? 'success' : 'warning'}>{imeLabel}</StatusPill>
+                        </XStack>
+                        <ButtonThemed
+                            text={start ? 'Stop Service' : 'Start Service'}
+                            onPress={handleService}
+                            type='normal'
+                        />
+                    </Surface>
 
-                <View className="connected-devices" style={styles.devicesContainer}>
-                    {remoteDevices.length !== undefined ? remoteDevices.map((element, idx) => {
+                    <Surface style={styles.sendCard}>
+                        <Text style={styles.cardTitle}>Manual send</Text>
+                        <Text style={styles.cardCopy}>Push a clipboard payload into the same socket room for quick checks.</Text>
+                        <XStack style={styles.sendInfo}>
+                            <TextInput
+                                style={styles.input_clip}
+                                onChangeText={(e) => setText(e)}
+                                value={text}
+                                autoCorrect={false}
+                                placeholder="Paste or type text"
+                                placeholderTextColor={colors.faint}
+                            />
+                            <Pressable onPress={handleSend} style={styles.sendButton}>
+                                <Image source={SendIcon} alt="send logo" style={styles.sendIcon} />
+                            </Pressable>
+                        </XStack>
+                    </Surface>
 
-                        //connected device details
-                        const id = element.device_id;
-                        const isMobile = element.isMobile;
-                        const device = isMobile ? "Mobile/Tablet" : "Laptop/Desktop";
-                        const src = isMobile ? MobileIcon : LaptopIcon;
+                    <Surface style={styles.devicesCard}>
+                        <XStack style={styles.devicesHeader}>
+                            <Text style={styles.heading}>Connected Devices</Text>
+                            <StatusPill>{remoteDevices.length} online</StatusPill>
+                        </XStack>
 
-                        return (
-                            <View className="device" key={idx} style={styles.device}>
-                                <Image source={src} alt={device} style={styles.device_image} />
-                                <Text style={styles.device_text}>{device}</Text>
-                            </View >
-                        );
-                    }) : null
-                    }
-                </View>
+                        <YStack style={styles.devicesContainer}>
+                            {remoteDevices.length > 0 ? remoteDevices.map((element, idx) => {
+
+                                //connected device details
+                                const id = element.device_id;
+                                const isMobile = element.isMobile;
+                                const device = isMobile ? "Mobile/Tablet" : "Laptop/Desktop";
+                                const src = isMobile ? MobileIcon : LaptopIcon;
+
+                                return (
+                                    <XStack key={id ?? idx} style={styles.device}>
+                                        <Image source={src} alt={device} style={styles.device_image} />
+                                        <YStack style={styles.deviceCopy}>
+                                            <Text style={styles.device_text}>{device}</Text>
+                                            <Text style={styles.device_meta}>Live socket room member</Text>
+                                        </YStack>
+                                    </XStack >
+                                );
+                            }) : (
+                                <YStack style={styles.emptyState}>
+                                    <Text style={styles.emptyTitle}>Waiting for devices</Text>
+                                    <Text style={styles.emptyCopy}>Start desktop sync or reconnect another phone to see it here.</Text>
+                                </YStack>
+                            )}
+                        </YStack>
+                    </Surface>
+                </ScrollView>
                 {isOnline === true ? null : <Offline />}
-            </View >
+            </ScreenShell>
         </SafeAreaView>
     )
 };
 
 const styles = StyleSheet.create({
     safeArea: {
-        flex: 1
-    },
-    clipboard: {
         flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: '#282828',
+        backgroundColor: colors.bg,
     },
-    server_status: {
-        display: "flex",
-        flexDirection: 'row',
-        position: 'absolute',
-        top: 86,
-        right: 2
+    content: {
+        flexGrow: 1,
+        gap: 16,
+        paddingHorizontal: 18,
+        paddingTop: 104,
+        paddingBottom: 30,
     },
-    status_text: {
-        paddingTop: 6
+    heroCard: {
+        gap: 17,
     },
-    heading: {
-        color: 'white',
-        fontSize: 30,
-        // fontFamily: "helvetica",
-        paddingTop: 20
+    statusRow: {
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
     },
-    device: {
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        paddingTop: 20
+    signalRow: {
+        flexWrap: 'wrap',
+        gap: 8,
     },
-    device_image: {
-        width: 50,
-        height: 50,
-
+    sendCard: {
+        gap: 12,
     },
-    device_text: {
-        fontWeight: "bold",
-        paddingLeft: 15,
-        color: "white"
+    cardTitle: {
+        color: colors.ink,
+        fontSize: 20,
+        fontWeight: '900',
+        letterSpacing: 0,
+    },
+    cardCopy: {
+        color: colors.muted,
+        fontSize: 14,
+        lineHeight: 20,
+        letterSpacing: 0,
     },
     sendInfo: {
-        display: 'flex',
-        flexDirection: 'row',
-        width: 250,
         alignItems: 'center',
-        justifyContent: 'center',
-        // paddingRight: 20,
-        paddingTop: 20,
-        width: '100%'
+        gap: 10,
     },
     input_clip: {
-        borderStyle: 'solid',
-        borderWidth: 2,
-        width: '70%',
-        marginTop: '2.5%',
-        padding: '4.5%',
-        borderColor: "grey",
-        color: 'white',
-        borderRadius: 10,
-        marginRight: 6,
-        marginLeft: 20
+        flex: 1,
+        minHeight: 52,
+        borderWidth: 1,
+        borderColor: colors.stroke,
+        color: colors.ink,
+        backgroundColor: '#0a1822',
+        borderRadius: 18,
+        paddingHorizontal: 16,
+        fontSize: 15,
     },
-    input_send: {
-        marginTop: 7,
-    }
+    sendButton: {
+        width: 52,
+        height: 52,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.cyan,
+        borderWidth: 1,
+        borderColor: '#8dfff0',
+    },
+    sendIcon: {
+        width: 28,
+        height: 28,
+        tintColor: '#031714',
+    },
+    devicesCard: {
+        gap: 16,
+    },
+    devicesHeader: {
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+    },
+    heading: {
+        color: colors.ink,
+        fontSize: 23,
+        lineHeight: 29,
+        fontWeight: '900',
+        letterSpacing: 0,
+        flex: 1,
+    },
+    devicesContainer: {
+        gap: 10,
+    },
+    device: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        padding: 12,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: colors.stroke,
+        backgroundColor: '#0a1822',
+    },
+    device_image: {
+        width: 38,
+        height: 38,
+        tintColor: colors.cyan,
+    },
+    deviceCopy: {
+        gap: 3,
+    },
+    device_text: {
+        fontWeight: "900",
+        color: colors.ink,
+        fontSize: 16,
+        letterSpacing: 0,
+    },
+    device_meta: {
+        color: colors.muted,
+        fontSize: 12,
+        letterSpacing: 0,
+    },
+    emptyState: {
+        borderWidth: 1,
+        borderColor: colors.stroke,
+        borderRadius: 18,
+        backgroundColor: '#0a1822',
+        padding: 16,
+        gap: 6,
+    },
+    emptyTitle: {
+        color: colors.ink,
+        fontSize: 16,
+        fontWeight: '900',
+        letterSpacing: 0,
+    },
+    emptyCopy: {
+        color: colors.muted,
+        fontSize: 13,
+        lineHeight: 19,
+        letterSpacing: 0,
+    },
 })
 
 export default Clipboard;

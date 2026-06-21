@@ -17,17 +17,21 @@
     "@react-native-community/netinfo": "9.3.10",
     "@react-navigation/native": "^6.1.8",
     "@react-navigation/native-stack": "^6.9.14",
+    "@tamagui/babel-plugin": "1.144.4",
+    "@tamagui/config": "1.144.4",
     "expo": "^49.0.0",
     "expo-clipboard": "~4.3.1",
     "expo-notifications": "~0.20.1",
     "react": "18.2.0",
+    "react-dom": "18.2.0",
     "react-native": "0.72.10",
     "react-native-background-actions": "^3.0.0",
     "react-native-offline": "^6.0.2",
     "react-native-really-awesome-button": "^2.0.4",
     "react-native-safe-area-context": "4.6.3",
     "react-native-screens": "~3.22.0",
-    "socket.io-client": "^4.7.2"
+    "socket.io-client": "^4.7.2",
+    "tamagui": "1.144.4"
   },
   "devDependencies": {
     "@babel/core": "^7.20.0",

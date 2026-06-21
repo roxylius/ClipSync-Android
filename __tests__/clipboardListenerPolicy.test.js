@@ -15,8 +15,11 @@ import {
   shouldHandleRemoteClipboardReceive,
   handleRemoteClipboardReceive,
   handleClipboardChange,
+  runSocketAsyncHandler,
   resetDeviceSnapshotLifecycle,
+  setStorageItemGracefully,
   startConfiguredClipboardService,
+  stopConfiguredClipboardService,
   upsertRemoteDevice,
   loadAuthenticatedUser,
   shouldUseExpoClipboardListener,
@@ -345,6 +348,75 @@ describe('clipboard listener policy', () => {
     expect(setCopiedMsg).not.toHaveBeenCalled();
     expect(remoteClipboardSuppressionRef.current).toBeNull();
     expect(log.mock.calls.flat()).not.toContain('fallback copied text');
+  });
+
+  it('logs JS fallback remote clipboard apply failures without rejecting', async () => {
+    const error = new Error('clipboard write failed');
+    const remoteClipboardSuppressionRef = {current: null};
+    const setStringAsync = jest.fn(async () => {
+      throw error;
+    });
+    const log = jest.fn();
+
+    await expect(
+      handleRemoteClipboardReceive({
+        data: {message: 'fallback copied text'},
+        clipsyncModule: null,
+        platformOS: 'android',
+        setStringAsync,
+        remoteClipboardSuppressionRef,
+        log,
+      })
+    ).resolves.toBe(false);
+
+    expect(remoteClipboardSuppressionRef.current).toBeNull();
+    expect(log).toHaveBeenCalledWith('Remote clipboard apply failed:', error);
+    expect(log.mock.calls.flat()).not.toContain('fallback copied text');
+  });
+
+  it('logs foreground clipboard read failures without rejecting', async () => {
+    const error = new Error('clipboard read failed');
+    const storage = {setItem: jest.fn(async () => undefined)};
+    const setCopiedMsg = jest.fn();
+    const log = jest.fn();
+
+    await expect(
+      handleClipboardChange({
+        getStringAsync: jest.fn(async () => {
+          throw error;
+        }),
+        storage,
+        setCopiedMsg,
+        log,
+      })
+    ).resolves.toBe(false);
+
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(setCopiedMsg).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith('Foreground clipboard listener failed:', error);
+  });
+
+  it('logs foreground clipboard storage failures without rejecting', async () => {
+    const error = new Error('storage write failed');
+    const storage = {
+      setItem: jest.fn(async () => {
+        throw error;
+      }),
+    };
+    const setCopiedMsg = jest.fn();
+    const log = jest.fn();
+
+    await expect(
+      handleClipboardChange({
+        getStringAsync: jest.fn(async () => 'local copied text'),
+        storage,
+        setCopiedMsg,
+        log,
+      })
+    ).resolves.toBe(false);
+
+    expect(setCopiedMsg).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith('Foreground clipboard listener failed:', error);
   });
 
   it('still sends later local clipboard content that differs from the JS fallback remote receive', async () => {
@@ -727,6 +799,118 @@ describe('clipboard listener policy', () => {
     );
   });
 
+  it('keeps native service start failures graceful and leaves UI stopped', async () => {
+    const error = new Error('foreground service rejected');
+    const loadUser = jest.fn(async () => ({
+      authenticated: true,
+      syncConfig: {configured: true, token: 'sync-token-1'},
+    }));
+    const setStart = jest.fn();
+    const startService = jest.fn(() => {
+      throw error;
+    });
+    const log = jest.fn();
+
+    await expect(
+      startConfiguredClipboardService({
+        loadUser,
+        setStart,
+        startService,
+        log,
+      })
+    ).resolves.toEqual({
+      started: false,
+      reason: 'service_start_failed',
+      error,
+      userResult: {
+        authenticated: true,
+        syncConfig: {configured: true, token: 'sync-token-1'},
+      },
+    });
+
+    expect(setStart).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith('service start failed:', error);
+  });
+
+  it('guards socket async handlers so callback failures do not reject', async () => {
+    const error = new Error('socket handler failed');
+    const log = jest.fn();
+
+    await expect(
+      runSocketAsyncHandler(
+        'devices snapshot',
+        async () => {
+          throw error;
+        },
+        log
+      )
+    ).resolves.toBe(false);
+
+    expect(log).toHaveBeenCalledWith('Socket handler failed: devices snapshot', error);
+  });
+
+  it('keeps stop-service cleanup local even when socket or native calls fail', () => {
+    const emitError = new Error('emit failed');
+    const closeError = new Error('close failed');
+    const nativeError = new Error('native stop failed');
+    const snapshotLifecycle = {current: true};
+    const setRemoteDevices = jest.fn();
+    const setStart = jest.fn();
+    const setNativeClipboardStatus = jest.fn();
+    const log = jest.fn();
+
+    const result = stopConfiguredClipboardService({
+      socket: {
+        emit: jest.fn(() => {
+          throw emitError;
+        }),
+        close: jest.fn(() => {
+          throw closeError;
+        }),
+      },
+      snapshotLifecycle,
+      setRemoteDevices,
+      setStart,
+      setNativeClipboardStatus,
+      stopService: jest.fn(() => {
+        throw nativeError;
+      }),
+      log,
+    });
+
+    expect(result).toEqual({stopped: false});
+    expect(snapshotLifecycle.current).toBe(false);
+    expect(setRemoteDevices).toHaveBeenCalledWith(clearRemoteDevicesOnLocalDisconnect);
+    expect(setStart).toHaveBeenCalledWith(false);
+    expect(setNativeClipboardStatus.mock.calls[0][0]({configured: true})).toEqual({
+      configured: true,
+      syncEnabled: false,
+    });
+    expect(log).toHaveBeenCalledWith('socket disconnect emit failed:', emitError);
+    expect(log).toHaveBeenCalledWith('socket close failed:', closeError);
+    expect(log).toHaveBeenCalledWith('native service stop failed:', nativeError);
+  });
+
+  it('logs AsyncStorage setItem failures without rejecting status updates', async () => {
+    const error = new Error('storage failed');
+    const log = jest.fn();
+
+    await expect(
+      setStorageItemGracefully({
+        storage: {
+          setItem: jest.fn(async () => {
+            throw error;
+          }),
+        },
+        key: 'serverStatus',
+        value: 'false',
+        log,
+      })
+    ).resolves.toBe(false);
+
+    expect(log).toHaveBeenCalledWith('AsyncStorage setItem failed:', error);
+  });
+
   it('does not hydrate user or configure native sync when /api/user is not authenticated', async () => {
     const response = {
       ok: false,
@@ -768,6 +952,36 @@ describe('clipboard listener policy', () => {
     expect(getDeviceId).not.toHaveBeenCalled();
     expect(configureSync).not.toHaveBeenCalled();
     expect(localDeviceIdRef.current).toBeNull();
+  });
+
+  it('returns unauthenticated when /api/user JSON parsing fails', async () => {
+    const error = new Error('invalid user json');
+    const log = jest.fn();
+
+    await expect(
+      loadAuthenticatedUser({
+        userUrl: 'https://api.clipsync.test/api/user',
+        fetchImpl: jest.fn(async () => ({
+          ok: true,
+          status: 200,
+          json: jest.fn(async () => {
+            throw error;
+          }),
+        })),
+        setUser: jest.fn(),
+        storage: {setItem: jest.fn()},
+        getDeviceId: jest.fn(),
+        configureSync: jest.fn(),
+        localDeviceIdRef: {current: null},
+        log,
+      })
+    ).resolves.toEqual({
+      authenticated: false,
+      reason: 'user_load_failed',
+      error,
+    });
+
+    expect(log).toHaveBeenCalledWith('Authenticated user load failed:', error);
   });
 
   it('hydrates authenticated user data and configures native sync after /api/user succeeds', async () => {

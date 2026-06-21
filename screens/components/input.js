@@ -1,36 +1,21 @@
-import { StyleSheet, TextInput } from "react-native";
+import { TextField } from './designSystem';
 
-const Input = ({ text, handleText, ifpass }) => {
+const Input = ({ text, handleText, ifpass, placeholder }) => {
 
     //if the input is not for password entry
     if (ifpass != true)
-        return (<TextInput
-            style={styles.input}
-            onChangeText={handleText}
-            value={text}
-            autoCorrect={false}
+        return (<TextField
+            text={text}
+            handleText={handleText}
+            placeholder={placeholder}
         />);
     else
-        return (<TextInput
-            style={styles.input}
-            onChangeText={handleText}
-            value={text}
-            autoCorrect={false}
-            secureTextEntry={true}
+        return (<TextField
+            text={text}
+            handleText={handleText}
+            ifpass={true}
+            placeholder={placeholder}
         />);
 };
-
-const styles = StyleSheet.create({
-    input: {
-        borderStyle: 'solid',
-        borderWidth: 2,
-        width: '100%',
-        marginTop: '2.5%',
-        padding: '4.5%',
-        borderColor: "#242424",
-        color: 'white',
-        borderRadius: 10
-    }
-})
 
 export default Input;

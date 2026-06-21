@@ -7,6 +7,7 @@ const configureNativeSync = async ({
     serverUrl = SERVER_URL,
     deviceId,
     fetchImpl = fetch,
+    log = console.log,
 } = {}) => {
     if (typeof clipsync?.configureSync !== 'function') {
         return { configured: false, reason: 'native_config_unavailable' };
@@ -16,21 +17,33 @@ const configureNativeSync = async ({
         return { configured: false, reason: 'missing_config_input' };
     }
 
-    const response = await fetchImpl(`${serverUrl}/api/sync/token`, {
-        method: 'GET',
-        credentials: 'include',
-    });
+    let body;
+    try {
+        const response = await fetchImpl(`${serverUrl}/api/sync/token`, {
+            method: 'GET',
+            credentials: 'include',
+        });
 
-    if (!response.ok) {
-        return { configured: false, reason: 'token_request_failed' };
+        if (!response.ok) {
+            return { configured: false, reason: 'token_request_failed' };
+        }
+
+        body = await response.json();
+        if (!hasText(body?.token)) {
+            return { configured: false, reason: 'missing_sync_token' };
+        }
+    } catch (error) {
+        log('Native sync configuration failed:', error);
+        return { configured: false, reason: 'sync_config_failed', error };
     }
 
-    const body = await response.json();
-    if (!hasText(body?.token)) {
-        return { configured: false, reason: 'missing_sync_token' };
+    try {
+        clipsync.configureSync(serverUrl, deviceId, body.token);
+    } catch (error) {
+        log('Native sync bridge call failed:', error);
+        return { configured: false, reason: 'native_config_failed', error };
     }
 
-    clipsync.configureSync(serverUrl, deviceId, body.token);
     return { configured: true, token: body.token };
 };
 

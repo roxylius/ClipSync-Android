@@ -1,21 +1,45 @@
 import { StyleSheet } from "react-native";
 import { ThemedButton } from "react-native-really-awesome-button";
 import { FontAwesome } from '@expo/vector-icons';
+import { ActionButton, colors } from './designSystem';
 
 function ButtonThemed({ text, onPress, type, fontFamily }) {
+    const handlePress = () => {
+        if (typeof onPress === 'function') {
+            onPress(() => undefined);
+        }
+    };
+
     if (type == 'serverStatus') {
-        return <ThemedButton name="bruce" type="secondary" textFontFamily={fontFamily} width={128} height={40} textSize={15} backgroundColor={'#7fffd4'} paddingHorizontal={0} progress onPress={onPress}  >{text}</ThemedButton>
+        return (
+            <ThemedButton
+                name="bruce"
+                type="secondary"
+                width={132}
+                height={38}
+                textSize={14}
+                paddingHorizontal={0}
+                backgroundColor={colors.cyan}
+                backgroundDarker={colors.cyanDeep}
+                backgroundShadow="#0a4f45"
+                textColor="#031714"
+                progress
+                onPress={onPress}
+            >
+                {text}
+            </ThemedButton>
+        )
     }
     else if (type == 'localAuth') {
-        return <ThemedButton name="bruce" type="secondary" style={styles.button} textFontFamily={fontFamily} width={260} textSize={25} progress={true} progressLoadingTime={4000} onPress={onPress} >{text}</ThemedButton>
+        return <ActionButton onPress={handlePress}>{text}</ActionButton>
     }
     else if (type == 'google' || type == 'github') {
         // console.log(true);
-        return <ThemedButton name="bruce" type="secondary" before={<FontAwesome name={type} size={30} style={styles.icon} />} style={styles.button} width={260} textSize={25} onPress={onPress} >{text}</ThemedButton>
+        return <ActionButton variant="secondary" onPress={handlePress}><FontAwesome name={type} size={18} style={styles.icon} /> {text}</ActionButton>
     }
     else {
         // console.log(false)
-        return <ThemedButton name="bruce" type="secondary" style={styles.button} textFontFamily={fontFamily} width={260} textSize={25} onPress={onPress} >{text}</ThemedButton>
+        return <ActionButton variant={text === 'Stop Service' ? 'danger' : 'primary'} onPress={handlePress}>{text}</ActionButton>
     }
 
 };
@@ -26,7 +50,8 @@ const styles = StyleSheet.create({
         alignSelf: "center",
     },
     icon: {
-        paddingRight: '9%'
+        color: colors.ink,
+        paddingRight: 8
     }
 });
 

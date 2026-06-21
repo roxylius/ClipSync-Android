@@ -52,4 +52,64 @@ describe('syncConfig', () => {
 
     expect(global.fetch).not.toHaveBeenCalled();
   });
+
+  it('returns an unavailable config when token JSON parsing fails', async () => {
+    const error = new Error('invalid json');
+    const log = jest.fn();
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: jest.fn(async () => {
+        throw error;
+      }),
+    });
+
+    await expect(
+      configureNativeSync({
+        clipsync: { configureSync: jest.fn() },
+        serverUrl: 'https://api.clipsync.test',
+        deviceId: 'android-device-1',
+        log,
+      })
+    ).resolves.toEqual({
+      configured: false,
+      reason: 'sync_config_failed',
+      error,
+    });
+
+    expect(log).toHaveBeenCalledWith('Native sync configuration failed:', error);
+  });
+
+  it('does not throw when the native configureSync call fails', async () => {
+    const error = new Error('native bridge failed');
+    const log = jest.fn();
+    const clipsync = {
+      configureSync: jest.fn(() => {
+        throw error;
+      }),
+    };
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: jest.fn(async () => ({ token: 'sync-token-1' })),
+    });
+
+    await expect(
+      configureNativeSync({
+        clipsync,
+        serverUrl: 'https://api.clipsync.test',
+        deviceId: 'android-device-1',
+        log,
+      })
+    ).resolves.toEqual({
+      configured: false,
+      reason: 'native_config_failed',
+      error,
+    });
+
+    expect(clipsync.configureSync).toHaveBeenCalledWith(
+      'https://api.clipsync.test',
+      'android-device-1',
+      'sync-token-1'
+    );
+    expect(log).toHaveBeenCalledWith('Native sync bridge call failed:', error);
+  });
 });

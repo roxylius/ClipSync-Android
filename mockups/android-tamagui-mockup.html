@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ClipSync Android Tamagui Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5
+     * genre: atmospheric · macrostructure: Workbench · theme: custom electric mint dark
+     * tone: poppy technical consumer · anchor hue: mint 174 · nav: N9 · footer: Ft5
+     * component map: Tamagui YStack/XStack/Button/Input/Switch/Sheet/Progress · responsive: pass target
+     */
+    :root {
+      color-scheme: dark;
+
+      --font-display: "Bricolage Grotesque", "IBM Plex Sans", ui-sans-serif, sans-serif;
+      --font-body: "IBM Plex Sans", ui-sans-serif, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+      --color-paper: oklch(12.5% 0.018 236);
+      --color-paper-2: oklch(16% 0.024 236);
+      --color-paper-3: oklch(20.5% 0.03 236);
+      --color-paper-4: oklch(25% 0.035 236);
+      --color-ink: oklch(96% 0.012 181);
+      --color-ink-2: oklch(86% 0.02 188);
+      --color-muted: oklch(72% 0.028 216);
+      --color-soft: oklch(62% 0.034 230);
+      --color-rule: oklch(34% 0.04 232);
+      --color-rule-2: oklch(43% 0.05 220);
+      --color-accent: oklch(78% 0.18 174);
+      --color-accent-2: oklch(68% 0.15 190);
+      --color-accent-ink: oklch(12% 0.018 236);
+      --color-warning: oklch(75% 0.16 72);
+      --color-warning-ink: oklch(15% 0.02 74);
+      --color-danger: oklch(66% 0.19 25);
+      --color-danger-ink: oklch(96% 0.012 25);
+      --color-success: oklch(74% 0.16 151);
+      --color-success-ink: oklch(13% 0.02 151);
+      --color-info: oklch(72% 0.15 234);
+      --color-info-ink: oklch(12% 0.022 236);
+      --color-glow: oklch(77% 0.18 174 / 0.16);
+      --color-glow-strong: oklch(77% 0.18 174 / 0.28);
+      --color-glow-coral: oklch(66% 0.19 25 / 0.20);
+      --color-overlay: oklch(7% 0.015 236 / 0.72);
+      --color-transparent: transparent;
+
+      --space-3xs: 0.125rem;
+      --space-2xs: 0.25rem;
+      --space-xs: 0.5rem;
+      --space-sm: 0.75rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --text-xs: 0.74rem;
+      --text-sm: 0.86rem;
+      --text-base: 1rem;
+      --text-md: 1.18rem;
+      --text-lg: 1.48rem;
+      --text-xl: clamp(1.8rem, 4vw + 0.6rem, 3rem);
+      --text-display: clamp(2.7rem, 8vw + 0.5rem, 5.6rem);
+
+      --radius-xs: 0.55rem;
+      --radius-sm: 0.8rem;
+      --radius-md: 1.1rem;
+      --radius-lg: 1.6rem;
+      --radius-xl: 2rem;
+      --radius-pill: 999px;
+
+      --rule-hair: 1px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      --shadow-soft: 0 1rem 3rem var(--color-glow);
+      --shadow-active: 0 1.4rem 4rem var(--color-glow-strong);
+      --shadow-danger: 0 1rem 3rem var(--color-glow-coral);
+    }
+
+    @supports not (color: oklch(50% 0.1 120)) {
+      :root {
+        --color-paper: #071018;
+        --color-paper-2: #0d1824;
+        --color-paper-3: #132231;
+        --color-paper-4: #1a2b3c;
+        --color-ink: #eefbf8;
+        --color-ink-2: #cce5e5;
+        --color-muted: #9fb8c0;
+        --color-soft: #7d98a5;
+        --color-rule: #2e4555;
+        --color-rule-2: #41606c;
+        --color-accent: #32f2d3;
+        --color-accent-2: #25bfe8;
+        --color-accent-ink: #061016;
+        --color-warning: #f5c85d;
+        --color-warning-ink: #1b1305;
+        --color-danger: #ff6b64;
+        --color-danger-ink: #fef0ea;
+        --color-success: #55df9b;
+        --color-success-ink: #06150f;
+        --color-info: #67c8ff;
+        --color-info-ink: #061016;
+        --color-glow: rgb(50 242 211 / 0.16);
+        --color-glow-strong: rgb(50 242 211 / 0.28);
+        --color-glow-coral: rgb(255 107 100 / 0.20);
+        --color-overlay: rgb(2 7 12 / 0.72);
+      }
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 14% 8%, var(--color-glow), var(--color-transparent) 34rem),
+        radial-gradient(circle at 92% 18%, var(--color-glow-coral), var(--color-transparent) 29rem),
+        linear-gradient(180deg, var(--color-paper), var(--color-paper-2) 52%, var(--color-paper));
+      color: var(--color-ink);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      line-height: 1.52;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    a,
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus {
+      outline: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 3px;
+      border-radius: var(--radius-sm);
+    }
+
+    .page {
+      min-height: 100dvh;
+      padding: max(var(--space-md), env(safe-area-inset-top)) max(var(--space-md), env(safe-area-inset-right)) max(var(--space-xl), env(safe-area-inset-bottom)) max(var(--space-md), env(safe-area-inset-left));
+    }
+
+    .nav {
+      position: sticky;
+      top: var(--space-md);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      width: min(72rem, 100%);
+      min-height: 56px;
+      margin-inline: auto;
+      padding: var(--space-xs);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-radius: var(--radius-pill);
+      background: color-mix(in oklch, var(--color-paper-3) 78%, var(--color-transparent));
+      box-shadow: var(--shadow-soft);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding-inline: var(--space-sm) var(--space-md);
+      color: var(--color-ink);
+      font-family: var(--font-display);
+      font-size: var(--text-md);
+      font-weight: 800;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 44% 56% 48% 52%;
+      background:
+        linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+      color: var(--color-accent-ink);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 800;
+      box-shadow: var(--shadow-active);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .nav-link,
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding-inline: var(--space-md);
+      border-radius: var(--radius-pill);
+      color: var(--color-ink-2);
+      white-space: nowrap;
+      transition:
+        background-color var(--dur-short) var(--ease-out),
+        color var(--dur-short) var(--ease-out),
+        transform var(--dur-micro) var(--ease-out),
+        border-color var(--dur-short) var(--ease-out);
+    }
+
+    .nav-link {
+      background: var(--color-transparent);
+    }
+
+    .btn {
+      border: var(--rule-hair) solid var(--color-rule-2);
+      background: var(--color-paper-4);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      border-color: var(--color-accent);
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+      font-weight: 800;
+    }
+
+    .btn-danger {
+      border-color: var(--color-danger);
+      background: var(--color-paper-3);
+      color: var(--color-danger);
+    }
+
+    .btn-icon {
+      width: 1.85rem;
+      height: 1.85rem;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-pill);
+      background: color-mix(in oklch, var(--color-accent-ink) 14%, var(--color-transparent));
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .nav-link:hover,
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .nav-link:hover {
+        background: var(--color-paper-4);
+        color: var(--color-ink);
+      }
+    }
+
+    .btn:active,
+    .nav-link:active {
+      transform: translateY(1px);
+    }
+
+    .hero {
+      width: min(72rem, 100%);
+      margin: var(--space-2xl) auto var(--space-xl);
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+      gap: var(--space-xl);
+      align-items: end;
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: var(--space-lg);
+      min-width: 0;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      width: fit-content;
+      min-height: 36px;
+      padding-inline: var(--space-sm);
+      border: var(--rule-hair) solid var(--color-rule-2);
+      border-radius: var(--radius-pill);
+      background: var(--color-paper-3);
+      color: var(--color-ink-2);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+    }
+
+    .kicker::before {
+      content: "";
+      width: 0.52rem;
+      height: 0.52rem;
+      border-radius: var(--radius-pill);
+      background: var(--color-success);
+      box-shadow: 0 0 0 0.28rem var(--color-glow);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      max-width: 11ch;
+      color: var(--color-ink);
+      font-family: var(--font-display);
+      font-size: var(--text-display);
+      font-style: normal;
+      font-weight: 800;
+      line-height: 0.94;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .hero p {
+      max-width: 50ch;
+      color: var(--color-muted);
+      font-size: var(--text-md);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .signal-board {
+      display: grid;
+      gap: var(--space-sm);
+      align-self: stretch;
+    }
+
+    .signal-shell,
+    .screen-shell,
+    .panel-shell {
+      padding: var(--space-xs);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-radius: var(--radius-xl);
+      background: var(--color-paper-2);
+    }
+
+    .signal-core,
+    .screen-core,
+    .panel-core {
+      border: var(--rule-hair) solid var(--color-rule-2);
+      border-radius: calc(var(--radius-xl) - var(--space-xs));
+      background: var(--color-paper-3);
+      box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-ink) 10%, var(--color-transparent));
+    }
+
+    .signal-core {
+      display: grid;
+      gap: var(--space-md);
+      padding: var(--space-lg);
+    }
+
+    .signal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .mini-stat {
+      min-width: 0;
+      padding: var(--space-sm);
+      border-radius: var(--radius-md);
+      background: var(--color-paper-4);
+    }
+
+    .mini-stat strong {
+      display: block;
+      color: var(--color-ink);
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      line-height: 1;
+    }
+
+    .mini-stat span {
+      display: block;
+      margin-block-start: var(--space-xs);
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+    }
+
+    .heartbeat-line {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .heartbeat-track {
+      position: relative;
+      height: 0.5rem;
+      overflow: hidden;
+      border-radius: var(--radius-pill);
+      background: var(--color-paper-4);
+    }
+
+    .heartbeat-track::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 68%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+      transform-origin: left center;
+      animation: heartbeat-fill 2600ms var(--ease-in-out) infinite;
+    }
+
+    .screen-grid {
+      width: min(72rem, 100%);
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .screen-shell {
+      min-width: 0;
+    }
+
+    .screen-shell[data-span="wide"] {
+      grid-column: span 7;
+    }
+
+    .screen-shell[data-span="mid"] {
+      grid-column: span 5;
+    }
+
+    .screen-shell[data-span="full"] {
+      grid-column: 1 / -1;
+    }
+
+    .screen-core {
+      min-height: 100%;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      overflow: clip;
+    }
+
+    .screen-head {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      align-items: start;
+      min-width: 0;
+    }
+
+    .screen-title {
+      display: grid;
+      gap: var(--space-2xs);
+      min-width: 0;
+    }
+
+    .screen-title h2,
+    .panel-title h2 {
+      color: var(--color-ink);
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    .screen-title p,
+    .panel-title p {
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+
+    .status-pill,
+    .small-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 32px;
+      padding-inline: var(--space-sm);
+      border-radius: var(--radius-pill);
+      background: var(--color-paper-4);
+      color: var(--color-ink-2);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-pill[data-tone="success"] {
+      background: var(--color-success);
+      color: var(--color-success-ink);
+    }
+
+    .status-pill[data-tone="warning"] {
+      background: var(--color-warning);
+      color: var(--color-warning-ink);
+    }
+
+    .status-pill[data-tone="danger"] {
+      background: var(--color-paper-4);
+      color: var(--color-danger);
+      box-shadow: var(--shadow-danger);
+    }
+
+    .surface {
+      display: grid;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--radius-lg);
+      background: var(--color-paper-4);
+    }
+
+    .surface[data-tone="accent"] {
+      background:
+        linear-gradient(135deg, color-mix(in oklch, var(--color-accent) 18%, var(--color-paper-4)), var(--color-paper-4));
+      box-shadow: var(--shadow-soft);
+    }
+
+    .surface-row,
+    .device-row,
+    .timeline-row,
+    .form-row,
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .surface-row[data-stack="true"] {
+      align-items: start;
+      flex-direction: column;
+    }
+
+    .service-orb {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: clamp(6.5rem, 28vw, 10rem);
+      aspect-ratio: 1;
+      border-radius: 42% 58% 50% 50%;
+      background:
+        radial-gradient(circle at 35% 28%, var(--color-accent), var(--color-accent-2) 46%, var(--color-paper-4) 47%);
+      color: var(--color-accent-ink);
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: 800;
+      box-shadow: var(--shadow-active);
+    }
+
+    .service-orb::before,
+    .service-orb::after {
+      content: "";
+      position: absolute;
+      border: var(--rule-hair) solid var(--color-accent);
+      border-radius: inherit;
+      opacity: 0.64;
+    }
+
+    .service-orb::before {
+      inset: -0.75rem;
+      animation: orbit-pulse 2200ms var(--ease-in-out) infinite;
+    }
+
+    .service-orb::after {
+      inset: 0.75rem;
+      border-color: var(--color-accent-ink);
+      opacity: 0.18;
+    }
+
+    .device-row,
+    .timeline-row,
+    .setting-row {
+      min-height: 54px;
+      padding: var(--space-sm);
+      border-radius: var(--radius-md);
+      background: var(--color-paper-3);
+    }
+
+    .device-left,
+    .timeline-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .glyph {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 2.35rem;
+      height: 2.35rem;
+      border-radius: var(--radius-md);
+      background: var(--color-paper-4);
+      color: var(--color-accent);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 800;
+    }
+
+    .glyph[data-tone="danger"] {
+      color: var(--color-danger);
+    }
+
+    .glyph[data-tone="warning"] {
+      color: var(--color-warning);
+    }
+
+    .device-copy,
+    .timeline-copy {
+      min-width: 0;
+    }
+
+    .device-copy strong,
+    .timeline-copy strong,
+    .form-label,
+    .setting-row strong {
+      display: block;
+      color: var(--color-ink);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .device-copy span,
+    .timeline-copy span,
+    .setting-row span {
+      display: block;
+      margin-block-start: var(--space-2xs);
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-xs);
+      align-items: end;
+    }
+
+    .input-wrap {
+      display: grid;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+
+    .form-label {
+      font-size: var(--text-sm);
+    }
+
+    .field {
+      width: 100%;
+      min-height: 48px;
+      padding-inline: var(--space-md);
+      border: var(--rule-hair) solid var(--color-rule-2);
+      border-radius: var(--radius-md);
+      background: var(--color-paper-3);
+      color: var(--color-ink);
+      outline: 2px solid var(--color-transparent);
+      outline-offset: 1px;
+      transition:
+        background-color var(--dur-short) var(--ease-out),
+        border-color var(--dur-short) var(--ease-out);
+    }
+
+    .field::placeholder {
+      color: var(--color-soft);
+    }
+
+    .field:focus-visible {
+      outline: 2px solid var(--color-accent);
+      border-color: var(--color-accent);
+    }
+
+    .helper {
+      min-height: 1.25em;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+    }
+
+    .auth-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+
+    .identity-card {
+      min-height: 100%;
+      display: grid;
+      align-content: space-between;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(circle at 20% 20%, var(--color-glow-strong), var(--color-transparent) 60%),
+        var(--color-paper-4);
+    }
+
+    .identity-card strong {
+      font-family: var(--font-display);
+      font-size: var(--text-xl);
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    .identity-card p {
+      color: var(--color-muted);
+    }
+
+    .auth-form {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .keyboard-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: var(--space-md);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .switch {
+      position: relative;
+      flex: 0 0 auto;
+      width: 3.15rem;
+      height: 1.8rem;
+      border-radius: var(--radius-pill);
+      background: var(--color-paper-2);
+      border: var(--rule-hair) solid var(--color-rule-2);
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 0.18rem;
+      inset-inline-start: 1.55rem;
+      width: 1.34rem;
+      height: 1.34rem;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .keyboard-preview {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: end;
+      min-height: 17rem;
+      padding: var(--space-md);
+      border-radius: var(--radius-lg);
+      background: var(--color-paper);
+    }
+
+    .key-row {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .key {
+      min-height: 2rem;
+      border-radius: var(--radius-sm);
+      background: var(--color-paper-4);
+      border: var(--rule-hair) solid var(--color-rule);
+    }
+
+    .key[data-wide="true"] {
+      grid-column: span 4;
+      background: var(--color-accent);
+    }
+
+    .timeline {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .desktop-recovery {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .recovery-step {
+      min-width: 0;
+      min-height: 9rem;
+      padding: var(--space-sm);
+      border-radius: var(--radius-md);
+      background: var(--color-paper-4);
+      display: grid;
+      align-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .recovery-step strong {
+      color: var(--color-ink);
+      font-size: var(--text-sm);
+    }
+
+    .recovery-step span {
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+    }
+
+    .runtime-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .runtime-tile {
+      display: grid;
+      gap: var(--space-xs);
+      min-height: 8rem;
+      padding: var(--space-sm);
+      border-radius: var(--radius-md);
+      background: var(--color-paper-4);
+    }
+
+    .runtime-tile[data-active="true"] {
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+    }
+
+    .runtime-tile strong {
+      font-family: var(--font-display);
+      font-size: var(--text-md);
+      line-height: 1.05;
+    }
+
+    .runtime-tile code {
+      color: inherit;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      overflow-wrap: anywhere;
+    }
+
+    .alert-stack {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .alert-card {
+      min-width: 0;
+      display: grid;
+      gap: var(--space-sm);
+      min-height: 12rem;
+      padding: var(--space-md);
+      border-radius: var(--radius-lg);
+      background: var(--color-paper-4);
+    }
+
+    .alert-card[data-tone="danger"] {
+      box-shadow: var(--shadow-danger);
+    }
+
+    .notification {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+      min-height: 76px;
+      padding: var(--space-sm);
+      border-radius: var(--radius-lg);
+      background: var(--color-paper-4);
+      border: var(--rule-hair) solid var(--color-rule-2);
+    }
+
+    .notification strong {
+      color: var(--color-ink);
+    }
+
+    .notification span {
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+
+    .handoff-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .handoff-pill {
+      min-width: 0;
+      padding: var(--space-sm);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-radius: var(--radius-md);
+      background: var(--color-paper-4);
+      color: var(--color-ink-2);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+    }
+
+    .footer {
+      width: min(72rem, 100%);
+      margin: var(--space-xl) auto 0;
+      padding-block: var(--space-xl) var(--space-md);
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      animation: reveal var(--dur-long) var(--ease-out) forwards;
+      animation-delay: calc(var(--i, 0) * 55ms);
+    }
+
+    @keyframes reveal {
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @keyframes heartbeat-fill {
+      0%,
+      100% {
+        transform: scaleX(0.45);
+      }
+      50% {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes orbit-pulse {
+      0%,
+      100% {
+        transform: scale(0.96);
+        opacity: 0.46;
+      }
+      50% {
+        transform: scale(1.04);
+        opacity: 0.78;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 150ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 150ms !important;
+      }
+
+      .reveal {
+        animation: reveal-reduced 150ms var(--ease-out) forwards;
+      }
+    }
+
+    @keyframes reveal-reduced {
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @media (max-width: 60rem) {
+      .hero {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      h1 {
+        max-width: 12ch;
+      }
+
+      .screen-shell[data-span="wide"],
+      .screen-shell[data-span="mid"] {
+        grid-column: 1 / -1;
+      }
+
+      .auth-stack,
+      .keyboard-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .desktop-recovery,
+      .runtime-grid,
+      .alert-stack,
+      .handoff-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 42rem) {
+      .page {
+        padding-inline: var(--space-sm);
+      }
+
+      .nav {
+        border-radius: var(--radius-lg);
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .brand,
+      .nav-actions,
+      .nav-link,
+      .btn {
+        width: 100%;
+      }
+
+      .nav-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .nav-link {
+        display: none;
+      }
+
+      .hero {
+        margin-block-start: var(--space-xl);
+      }
+
+      .hero-actions,
+      .surface-row,
+      .composer,
+      .screen-head,
+      .setting-row {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .composer {
+        grid-template-columns: 1fr;
+      }
+
+      .signal-grid,
+      .desktop-recovery,
+      .runtime-grid,
+      .alert-stack,
+      .handoff-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .screen-grid {
+        gap: var(--space-md);
+      }
+
+      .service-orb {
+        margin-inline: auto;
+      }
+    }
+
+    @media (max-width: 23rem) {
+      .screen-core,
+      .signal-core,
+      .identity-card,
+      .surface,
+      .panel-core {
+        padding: var(--space-sm);
+      }
+
+      .btn {
+        padding-inline: var(--space-sm);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="nav reveal" style="--i: 0" aria-label="Android mockup navigation">
+      <a class="brand" href="#top" aria-label="ClipSync Android mockup home">
+        <span class="brand-mark" aria-hidden="true">CS</span>
+        <span>ClipSync Android</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="#screens">Screens</a>
+        <a class="nav-link" href="#handoff">Tamagui map</a>
+        <a class="btn btn-primary" href="#screens">
+          Review screens
+          <span class="btn-icon" aria-hidden="true">›</span>
+        </a>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <section class="hero-copy reveal" style="--i: 1">
+        <span class="kicker">Native IME path active</span>
+        <h1>Android sync should feel alive.</h1>
+        <p>A high-fidelity Tamagui-ready mockup for login, service control, keyboard setup, background socket heartbeat, and de-duped device presence.</p>
+        <div class="hero-actions" aria-label="Primary mockup actions">
+          <a class="btn btn-primary" href="#service">
+            See service state
+            <span class="btn-icon" aria-hidden="true">›</span>
+          </a>
+          <a class="btn" href="#keyboard">Keyboard setup</a>
+        </div>
+      </section>
+
+      <aside class="signal-board reveal" style="--i: 2" aria-label="Runtime signal summary">
+        <div class="signal-shell">
+          <div class="signal-core">
+            <div class="surface-row">
+              <div>
+                <h2>Runtime signals</h2>
+                <p>Foreground UI, native socket, and IME dispatcher stay visually separate but collapse into one Android device identity.</p>
+              </div>
+              <span class="status-pill" data-tone="success">Running</span>
+            </div>
+            <div class="signal-grid" aria-label="Android runtime metrics">
+              <div class="mini-stat">
+                <strong>10s</strong>
+                <span>native heartbeat</span>
+              </div>
+              <div class="mini-stat">
+                <strong>1</strong>
+                <span>Android row</span>
+              </div>
+              <div class="mini-stat">
+                <strong>IME</strong>
+                <span>clipboard source</span>
+              </div>
+            </div>
+            <div class="heartbeat-line">
+              <div class="surface-row">
+                <span class="small-pill">Socket pulse</span>
+                <span class="small-pill">Last seen 4s ago</span>
+              </div>
+              <div class="heartbeat-track" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </header>
+
+    <section class="screen-grid" id="screens" aria-label="Android mockup screens">
+      <article class="screen-shell reveal" data-span="wide" style="--i: 3" id="auth">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Auth entry</h2>
+              <p>Account creation and sign-in keep backend status visible without using the old split image layout.</p>
+            </div>
+            <span class="status-pill">Signed out</span>
+          </header>
+
+          <div class="auth-stack">
+            <div class="identity-card">
+              <div>
+                <strong>Pair once. Keep every copy in the room.</strong>
+                <p>The Android app should explain that login gives the device a stable identity for socket presence and sync tokens.</p>
+              </div>
+              <div class="surface-row">
+                <span class="small-pill">Emulator</span>
+                <span class="small-pill">10.0.2.2:3010</span>
+              </div>
+            </div>
+
+            <form class="auth-form" aria-label="Signup mockup form">
+              <label class="input-wrap">
+                <span class="form-label">Name</span>
+                <input class="field" value="Aarav Sharma" aria-label="Name">
+                <span class="helper">Stored only after backend accepts the session.</span>
+              </label>
+              <label class="input-wrap">
+                <span class="form-label">Email address</span>
+                <input class="field" value="aarav@example.com" aria-label="Email address">
+                <span class="helper">Inline errors reserve this same line.</span>
+              </label>
+              <label class="input-wrap">
+                <span class="form-label">Password</span>
+                <input class="field" value="••••••••••" aria-label="Password">
+                <span class="helper">The button keeps its height while loading.</span>
+              </label>
+              <button class="btn btn-primary" type="button">
+                Create account
+                <span class="btn-icon" aria-hidden="true">›</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="mid" style="--i: 4" id="service">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Service home</h2>
+              <p>Main dashboard with native service ownership and visible room status.</p>
+            </div>
+            <span class="status-pill" data-tone="success">Online</span>
+          </header>
+
+          <div class="surface" data-tone="accent">
+            <div class="surface-row" data-stack="true">
+              <div class="service-orb" aria-label="Service running">On</div>
+              <div>
+                <h3>Foreground service is syncing</h3>
+                <p>The visible button says Stop Service, while the native service owns background socket sends.</p>
+              </div>
+            </div>
+            <button class="btn btn-danger" type="button">Stop Service</button>
+          </div>
+
+          <div class="composer" aria-label="Manual clipboard send mockup">
+            <label class="input-wrap">
+              <span class="form-label">Manual send</span>
+              <input class="field" placeholder="Paste or type text" aria-label="Manual clipboard text">
+              <span class="helper">Manual send is secondary to IME capture.</span>
+            </label>
+            <button class="btn btn-primary" type="button" aria-label="Send clipboard text">
+              Send
+              <span class="btn-icon" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="surface">
+            <div class="device-row">
+              <div class="device-left">
+                <span class="glyph" aria-hidden="true">AD</span>
+                <div class="device-copy">
+                  <strong>Android emulator</strong>
+                  <span>Native IME socket, same stable device id</span>
+                </div>
+              </div>
+              <span class="small-pill">You</span>
+            </div>
+            <div class="device-row">
+              <div class="device-left">
+                <span class="glyph" aria-hidden="true">DT</span>
+                <div class="device-copy">
+                  <strong>Mac desktop</strong>
+                  <span>Tray clipboard bridge, heartbeat accepted</span>
+                </div>
+              </div>
+              <span class="small-pill">4s</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="mid" style="--i: 5" id="keyboard">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Keyboard setup</h2>
+              <p>Settings page should show enabled, selected, configured, and service state together.</p>
+            </div>
+            <span class="status-pill" data-tone="success">Selected</span>
+          </header>
+
+          <div class="keyboard-layout">
+            <div class="surface">
+              <div class="setting-row">
+                <div>
+                  <strong>ClipSync keyboard enabled</strong>
+                  <span>Android input method is allowed.</span>
+                </div>
+                <span class="switch" role="img" aria-label="Enabled switch on"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>ClipSync keyboard selected</strong>
+                  <span>IME receives clipboard changes.</span>
+                </div>
+                <span class="switch" role="img" aria-label="Selected switch on"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>Native sync configured</strong>
+                  <span>Server URL, device id, and token exist.</span>
+                </div>
+                <span class="switch" role="img" aria-label="Configured switch on"></span>
+              </div>
+              <button class="btn btn-primary" type="button">Choose keyboard</button>
+            </div>
+
+            <div class="keyboard-preview" aria-label="ClipSync keyboard preview">
+              <div class="key-row">
+                <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span>
+              </div>
+              <div class="key-row">
+                <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span>
+              </div>
+              <div class="key-row">
+                <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key" data-wide="true"></span><span class="key"></span><span class="key"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="wide" style="--i: 6" id="background">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Background sync</h2>
+              <p>The mockup makes it explicit that the native service, not the paused React screen, keeps the socket alive.</p>
+            </div>
+            <span class="status-pill" data-tone="success">Heartbeat 10s</span>
+          </header>
+
+          <div class="notification">
+            <span class="brand-mark" aria-hidden="true">CS</span>
+            <div>
+              <strong>ClipSync is syncing clipboard</strong>
+              <span>Continuous clipboard sync is running. Tap to return to the app.</span>
+            </div>
+          </div>
+
+          <div class="timeline" aria-label="Background clipboard flow">
+            <div class="timeline-row">
+              <div class="timeline-left">
+                <span class="glyph" aria-hidden="true">01</span>
+                <div class="timeline-copy">
+                  <strong>User copies in another app</strong>
+                  <span>IME listener fingerprints the text and dispatches latest-only content.</span>
+                </div>
+              </div>
+              <span class="small-pill">IME</span>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-left">
+                <span class="glyph" aria-hidden="true">02</span>
+                <div class="timeline-copy">
+                  <strong>Foreground service wakes socket</strong>
+                  <span>If reconnecting, pending content flushes after connect.</span>
+                </div>
+              </div>
+              <span class="small-pill">Native</span>
+            </div>
+            <div class="timeline-row">
+              <div class="timeline-left">
+                <span class="glyph" aria-hidden="true">03</span>
+                <div class="timeline-copy">
+                  <strong>Room receives clipboard event</strong>
+                  <span>Desktop receives the broadcast without Android UI returning foreground.</span>
+                </div>
+              </div>
+              <span class="small-pill">Socket</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="full" style="--i: 7" id="recovery">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Desktop restart recovery</h2>
+              <p>One explicit edge case: desktop stops service, starts again, Android is still backgrounded, Android reappears through native heartbeat and join.</p>
+            </div>
+            <span class="status-pill" data-tone="success">No duplicate rows</span>
+          </header>
+
+          <div class="desktop-recovery">
+            <div class="recovery-step">
+              <span class="small-pill">Desktop</span>
+              <strong>Stop service</strong>
+              <span>Desktop clears local room state and disconnects its socket.</span>
+            </div>
+            <div class="recovery-step">
+              <span class="small-pill">Android</span>
+              <strong>Keep syncing</strong>
+              <span>Foreground notification and native socket stay active in background.</span>
+            </div>
+            <div class="recovery-step">
+              <span class="small-pill">Desktop</span>
+              <strong>Start service</strong>
+              <span>Backend sends a fresh device snapshot after desktop rejoins.</span>
+            </div>
+            <div class="recovery-step">
+              <span class="small-pill">Room</span>
+              <strong>Android row returns</strong>
+              <span>Stable device id prevents UI duplicates across JS and native paths.</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="wide" style="--i: 8" id="runtime">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Runtime target</h2>
+              <p>Config is visible before service start so emulator, tunnel, staging, and production are not confused.</p>
+            </div>
+            <span class="status-pill">Dev mode</span>
+          </header>
+
+          <div class="runtime-grid">
+            <div class="runtime-tile" data-active="true">
+              <strong>Emulator</strong>
+              <code>http://10.0.2.2:3010</code>
+            </div>
+            <div class="runtime-tile">
+              <strong>Cloudflared</strong>
+              <code>temporary public tunnel</code>
+            </div>
+            <div class="runtime-tile">
+              <strong>Staging</strong>
+              <code>configured deployed API</code>
+            </div>
+            <div class="runtime-tile">
+              <strong>Production</strong>
+              <code>configured release API</code>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="mid" style="--i: 9" id="errors">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Failure states</h2>
+              <p>Errors become recoverable panels instead of a full red bottom bar that hides context.</p>
+            </div>
+            <span class="status-pill" data-tone="warning">Recoverable</span>
+          </header>
+
+          <div class="alert-stack">
+            <div class="alert-card" data-tone="danger">
+              <span class="glyph" data-tone="danger" aria-hidden="true">!</span>
+              <h3>Backend unreachable</h3>
+              <p>Keep controls visible. Show retry and current runtime target.</p>
+              <button class="btn" type="button">Retry status</button>
+            </div>
+            <div class="alert-card">
+              <span class="glyph" data-tone="warning" aria-hidden="true">?</span>
+              <h3>Token missing</h3>
+              <p>Ask the user to sign in again before starting native sync.</p>
+              <button class="btn" type="button">Sign in</button>
+            </div>
+            <div class="alert-card">
+              <span class="glyph" aria-hidden="true">0</span>
+              <h3>No devices</h3>
+              <p>Empty state names why the list is empty and waits for heartbeat.</p>
+              <button class="btn" type="button">Refresh room</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="screen-shell reveal" data-span="full" style="--i: 10" id="handoff">
+        <div class="screen-core">
+          <header class="screen-head">
+            <div class="screen-title">
+              <h2>Tamagui handoff map</h2>
+              <p>The HTML is a mockup first, but the structure is named to map cleanly into Tamagui primitives.</p>
+            </div>
+            <span class="status-pill">Design tokens</span>
+          </header>
+
+          <div class="handoff-grid" aria-label="Tamagui component mapping">
+            <div class="handoff-pill">YStack: screen sections</div>
+            <div class="handoff-pill">XStack: device rows</div>
+            <div class="handoff-pill">Button: service actions</div>
+            <div class="handoff-pill">Input: auth and send</div>
+            <div class="handoff-pill">Switch: keyboard status</div>
+            <div class="handoff-pill">Sheet: keyboard picker</div>
+            <div class="handoff-pill">Progress: heartbeat</div>
+            <div class="handoff-pill">Theme: dark tokens</div>
+            <div class="handoff-pill">Card: double bezel shells</div>
+            <div class="handoff-pill">SizableText: labels</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <p>Mockup only. Production implementation should install Tamagui deliberately, preserve the native IME/socket contract, and keep raw clipboard content out of decorative logs.</p>
+    </footer>
+  </main>
+</body>
+</html>

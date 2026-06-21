@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Intent;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
@@ -19,6 +20,7 @@ public class ClipsyncService extends Service {
 
     private static final int SERVICE_NOTIFICATION_ID = 12345;
     private static final String CHANNEL_ID = "CLIP_SYNC";
+    private static final String TAG = "ClipsyncService";
     private ClipsyncNativeSocketManager socketManager;
     private boolean stopRequested;
 
@@ -66,7 +68,7 @@ public class ClipsyncService extends Service {
                 socketManager.stop(true);
                 socketManager = null;
             }
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+            stopForegroundGracefully();
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -88,7 +90,13 @@ public class ClipsyncService extends Service {
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build();
-        startForeground(SERVICE_NOTIFICATION_ID, notification);
+        try {
+            startForeground(SERVICE_NOTIFICATION_ID, notification);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Unable to start foreground sync service", error);
+            stopSyncAfterFailedStart(startId);
+            return START_NOT_STICKY;
+        }
 
         if (socketManager == null) {
             socketManager = new ClipsyncNativeSocketManager(this);
@@ -109,8 +117,16 @@ public class ClipsyncService extends Service {
             socketManager.stop(false);
             socketManager = null;
         }
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        stopForegroundGracefully();
         stopSelf(startId);
+    }
+
+    private void stopForegroundGracefully() {
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Unable to stop foreground sync service", error);
+        }
     }
 
     private void handleClipboardIntent(Intent intent) {

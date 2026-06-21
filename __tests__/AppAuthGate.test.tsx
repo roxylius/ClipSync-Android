@@ -72,4 +72,26 @@ describe('App auth gate', () => {
 
     expect(mockRenderedScreens).toContain('signup');
   });
+
+  it('falls back to signup when the saved auth lookup fails', async () => {
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(
+      new Error('storage unavailable')
+    );
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+
+    const App = require('../App').default;
+
+    await act(async () => {
+      renderer.create(<App />);
+      await Promise.resolve();
+    });
+
+    expect(mockRenderedScreens).toContain('signup');
+    expect(log).toHaveBeenCalledWith(
+      'Unable to read saved login state:',
+      expect.any(Error)
+    );
+
+    log.mockRestore();
+  });
 });

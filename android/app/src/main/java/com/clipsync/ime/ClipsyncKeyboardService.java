@@ -3,6 +3,7 @@ package com.clipsync.ime;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 
 import com.clipsync.ClipsyncClipboardDispatcher;
@@ -11,6 +12,7 @@ import com.clipsync.MainActivity;
 import rkr.simplekeyboard.inputmethod.latin.LatinIME;
 
 public class ClipsyncKeyboardService extends LatinIME {
+    private static final String TAG = "ClipsyncKeyboardService";
     private ClipboardManager clipboardManager;
     private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener =
             () -> ClipsyncClipboardDispatcher.dispatchClipboardIfNeeded(this);
@@ -20,14 +22,22 @@ public class ClipsyncKeyboardService extends LatinIME {
         super.onCreate();
         clipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboardManager != null) {
-            clipboardManager.addPrimaryClipChangedListener(clipboardListener);
+            try {
+                clipboardManager.addPrimaryClipChangedListener(clipboardListener);
+            } catch (RuntimeException error) {
+                Log.w(TAG, "Unable to register clipboard listener", error);
+            }
         }
     }
 
     @Override
     public void onDestroy() {
         if (clipboardManager != null) {
-            clipboardManager.removePrimaryClipChangedListener(clipboardListener);
+            try {
+                clipboardManager.removePrimaryClipChangedListener(clipboardListener);
+            } catch (RuntimeException error) {
+                Log.w(TAG, "Unable to remove clipboard listener", error);
+            }
         }
         super.onDestroy();
     }
@@ -51,6 +61,10 @@ public class ClipsyncKeyboardService extends LatinIME {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        startActivity(intent);
+        try {
+            startActivity(intent);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Unable to launch ClipSync settings", error);
+        }
     }
 }

@@ -5,6 +5,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NetworkProvider } from 'react-native-offline';
+import { TamaguiProvider, Theme } from 'tamagui';
+import tamaguiConfig from './tamagui.config';
 
 //routes or elements of stack
 import Signup from './screens/signup';
@@ -23,13 +25,18 @@ const App = () => {
   useEffect(() => {
     // Check if the user is logged in by reading from AsyncStorage
     const checkLoginStatus = async () => {
-      const userId = await AsyncStorage.getItem("id");
-      console.log(userId);
-      if (userId) {
-        setIsLogin(true);
-      } else {
+      try {
+        const userId = await AsyncStorage.getItem("id");
+        console.log(userId);
+        if (userId) {
+          setIsLogin(true);
+        } else {
+          setIsLogin(false);
+          console.log("Not logged in, redirecting to signup screen");
+        }
+      } catch (error) {
+        console.log('Unable to read saved login state:', error);
         setIsLogin(false);
-        console.log("Not logged in, redirecting to signup screen");
       }
     };
 
@@ -41,7 +48,8 @@ const App = () => {
   }
 
   return (
-    <>
+    <TamaguiProvider config={tamaguiConfig} defaultTheme="dark">
+      <Theme name="dark">
       <NetworkProvider>
         <NavigationContainer >
           <SafeAreaProvider >
@@ -54,7 +62,8 @@ const App = () => {
           </SafeAreaProvider>
         </NavigationContainer>
       </NetworkProvider >
-    </>
+      </Theme>
+    </TamaguiProvider>
   );
 }
 

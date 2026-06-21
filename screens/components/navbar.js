@@ -1,23 +1,16 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, View, Image, Pressable } from 'react-native';
+import { StyleSheet, Image, Pressable } from 'react-native';
+import { XStack } from 'tamagui';
+import { colors } from './designSystem';
 
 //local assets
-const app_logo = require('../../assets/images/new_logo.png');
+const app_logo = require('../../assets/icon@2.6.png');
 const settings_logo = require('../../assets/images/setting.png');
 const back_logo = require('../../assets/images/back.png');
 
 
 //recieves navigator from clipboard.js
 const Navbar = ({ navigator, route }) => {
-
-    //stores screen name 
-    const [screenName, setScreenName] = useState('');
-
-    //sets screen name value from route prop
-    useEffect(() => {
-        console.log("route.name: ", route.name);
-        setScreenName(route.name);
-    }, []);
+    const isHome = route?.name === 'home';
 
     //handle settings route
     const handleSettings = () => {
@@ -31,12 +24,20 @@ const Navbar = ({ navigator, route }) => {
     //handle home route
 
     return (
-        <View style={styles.topNav}>
-            <Image source={app_logo} alt="app logo" style={styles.app_logo} />
-            <Pressable onPress={handleSettings}>
-                <Image source={screenName === 'home' ? settings_logo : back_logo} alt="app logo" style={styles.settings_logo} />
+        <XStack style={styles.topNav}>
+            <XStack style={styles.brandGroup}>
+                <Image source={app_logo} alt="app logo" style={styles.app_logo} resizeMode="contain" />
+            </XStack>
+            <Pressable
+                onPress={handleSettings}
+                accessibilityRole="button"
+                accessibilityLabel={isHome ? 'Open settings' : 'Back to home'}
+                hitSlop={12}
+                style={styles.iconButton}
+            >
+                <Image source={isHome ? settings_logo : back_logo} alt="navigation icon" style={styles.settings_logo} />
             </Pressable>
-        </View >);
+        </XStack >);
 };
 
 const styles = new StyleSheet.create({
@@ -44,25 +45,37 @@ const styles = new StyleSheet.create({
         left: 0,
         right: 0,
         top: 0,
-        height: 80,
-        backgroundColor: "#181818",
+        height: 78,
+        backgroundColor: "rgba(7, 16, 23, 0.96)",
         position: 'absolute',
         display: 'flex',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: "space-between",
         borderBottomWidth: 1,
-        borderBottomColor: "white"
+        borderBottomColor: colors.stroke,
+        paddingHorizontal: 16,
+        zIndex: 20,
+    },
+    brandGroup: {
+        alignItems: 'center',
     },
     app_logo: {
-        width: 150,
-        height: 60,
-        marginLeft: 10
+        width: 48,
+        height: 48,
+        borderRadius: 14,
+    },
+    iconButton: {
+        minWidth: 48,
+        minHeight: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 24,
     },
     settings_logo: {
-        width: 35,
-        height: 35,
-        marginRight: 10
+        width: 32,
+        height: 32,
+        opacity: 0.9,
     }
 });
 
