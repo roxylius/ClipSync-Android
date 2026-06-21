@@ -9,6 +9,9 @@ buildscript {
 
         // We use NDK 23 which has both M1 support and is the side-by-side NDK version from AGP.
         ndkVersion = "23.1.7779620"
+
+        kotlinVersion = "1.8.10"
+        kspVersion = "1.8.10-1.0.9"
     }
     repositories {
         google()
@@ -17,5 +20,15 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+    }
+}
+
+subprojects {
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            // RN 0.72 / AGP 7.4 use Java 11 bytecode; keep Kotlin aligned when Gradle runs on JDK 17.
+            jvmTarget = "11"
+        }
     }
 }

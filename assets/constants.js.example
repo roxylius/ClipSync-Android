@@ -1,3 +1,4 @@
+// Deprecated: app code now imports config/runtimeConfig.js.
 const SERVER_URL = "https://your-server-url.net";
 
 export { SERVER_URL };

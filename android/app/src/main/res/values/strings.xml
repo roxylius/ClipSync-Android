@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">ClipSync</string>
+    <string name="clipsync_keyboard_name">ClipSync Keyboard</string>
 </resources>

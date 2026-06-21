@@ -1,0 +1,26 @@
+diff --git a/node_modules/@react-native-community/netinfo/android/build.gradle b/node_modules/@react-native-community/netinfo/android/build.gradle
+index 82b3c9a..20ebfcf 100644
+--- a/node_modules/@react-native-community/netinfo/android/build.gradle
++++ b/node_modules/@react-native-community/netinfo/android/build.gradle
+@@ -29,6 +29,8 @@ def getExtOrIntegerDefault(name) {
+ apply plugin: 'com.android.library'
+ 
+ android {
++  namespace = "com.reactnativecommunity.netinfo"
++
+   compileSdkVersion getExtOrIntegerDefault('compileSdkVersion')
+ 
+   compileOptions {
+diff --git a/node_modules/@react-native-community/netinfo/android/src/main/AndroidManifest.xml b/node_modules/@react-native-community/netinfo/android/src/main/AndroidManifest.xml
+index 51cb573..67ddff3 100644
+--- a/node_modules/@react-native-community/netinfo/android/src/main/AndroidManifest.xml
++++ b/node_modules/@react-native-community/netinfo/android/src/main/AndroidManifest.xml
+@@ -1,7 +1,6 @@
+ 
+ <manifest
+-	xmlns:android="http://schemas.android.com/apk/res/android"
+-	package="com.reactnativecommunity.netinfo">
++	xmlns:android="http://schemas.android.com/apk/res/android">
+ 
+ 	<uses-permission
+ 		android:name="android.permission.ACCESS_NETWORK_STATE" />

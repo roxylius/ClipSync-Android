@@ -54,6 +54,7 @@ yarn-error.log
 
 # Bundle artifact
 *.jsbundle
+/ClipSync-IME-device.apk
 
 # Ruby / CocoaPods
 /ios/Pods/
