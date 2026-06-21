@@ -464,12 +464,12 @@ PODS:
 DEPENDENCIES:
   - boost (from `../node_modules/react-native/third-party-podspecs/boost.podspec`)
   - DoubleConversion (from `../node_modules/react-native/third-party-podspecs/DoubleConversion.podspec`)
-  - EXApplication (from `../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-application/ios`)
-  - EXConstants (from `../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-constants/ios`)
-  - EXNotifications (from `../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-notifications/ios`)
-  - Expo (from `../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo`)
-  - ExpoClipboard (from `../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-clipboard/ios`)
-  - ExpoModulesCore (from `../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-modules-core`)
+  - EXApplication (from `../node_modules/expo-application/ios`)
+  - EXConstants (from `../node_modules/expo-constants/ios`)
+  - EXNotifications (from `../node_modules/expo-notifications/ios`)
+  - Expo (from `../node_modules/expo`)
+  - ExpoClipboard (from `../node_modules/expo-clipboard/ios`)
+  - ExpoModulesCore (from `../node_modules/expo-modules-core`)
   - FBLazyVector (from `../node_modules/react-native/Libraries/FBLazyVector`)
   - FBReactNativeSpec (from `../node_modules/react-native/React/FBReactNativeSpec`)
   - glog (from `../node_modules/react-native/third-party-podspecs/glog.podspec`)
@@ -528,17 +528,17 @@ EXTERNAL SOURCES:
   DoubleConversion:
     :podspec: "../node_modules/react-native/third-party-podspecs/DoubleConversion.podspec"
   EXApplication:
-    :path: "../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-application/ios"
+    :path: "../node_modules/expo-application/ios"
   EXConstants:
-    :path: "../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-constants/ios"
+    :path: "../node_modules/expo-constants/ios"
   EXNotifications:
-    :path: "../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-notifications/ios"
+    :path: "../node_modules/expo-notifications/ios"
   Expo:
-    :path: "../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo"
+    :path: "../node_modules/expo"
   ExpoClipboard:
-    :path: "../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-clipboard/ios"
+    :path: "../node_modules/expo-clipboard/ios"
   ExpoModulesCore:
-    :path: "../../../../../../Documents/orbit/personal/ClipSync-Android/node_modules/expo-modules-core"
+    :path: "../node_modules/expo-modules-core"
   FBLazyVector:
     :path: "../node_modules/react-native/Libraries/FBLazyVector"
   FBReactNativeSpec:
@@ -636,7 +636,7 @@ SPEC CHECKSUMS:
   ExpoClipboard: 695f274f8e028cd113837f917da40c76850877eb
   ExpoModulesCore: 51cb2e7ab4c8da14be3f40b66d54c1781002e99d
   FBLazyVector: f91d538f197fa71a7d5b77ec2069d49550c0eb96
-  FBReactNativeSpec: c827f249432b7e611a70372f7a664874be630c5b
+  FBReactNativeSpec: b13d1c23d6ed82d6b66aad7a253edf8ba76c4a4c
   fmt: ff9d55029c625d3757ed641535fd4a75fedc7ce9
   glog: 04b94705f318337d7ead9e6d17c019bd9b1f6b1b
   hermes-engine: 90e4033deb00bee33330a9f15eff0f874bd82f6d
@@ -671,7 +671,7 @@ SPEC CHECKSUMS:
   React-RCTSettings: 077065d0a4e925b017fe8538afa574d8fb52391f
   React-RCTText: 7adddb518ac362b2398fedf0c64105e0dab29441
   React-RCTVibration: de6b7218e415d82788e0965f278dddb2ef88b372
-  React-rncore: 98e81a792c992d65e4a7c45f8a79607d9e9dc1a1
+  React-rncore: f0d8c23481a6c263a343fa7fd3816d943754b720
   React-runtimeexecutor: 2b2c09edbca4c9a667428e8c93959f66b3b53140
   React-runtimescheduler: 6ca43e8deadf01ff06b3f01abf8f0e4d508e23c3
   React-utils: 372b83030a74347331636909278bf0a60ec30d59
