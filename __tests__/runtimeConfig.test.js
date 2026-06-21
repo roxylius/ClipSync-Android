@@ -11,7 +11,17 @@ describe('runtimeConfig', () => {
     return require('../config/runtimeConfig');
   };
 
+  const loadConfigForPlatform = (platformOS) => {
+    jest.resetModules();
+    jest.doMock('react-native', () => ({
+      Platform: { OS: platformOS },
+    }));
+
+    return require('../config/runtimeConfig');
+  };
+
   afterEach(() => {
+    jest.dontMock('react-native');
     global.__DEV__ = originalDev;
 
     if (originalRuntimeTarget === undefined) {
@@ -50,10 +60,19 @@ describe('runtimeConfig', () => {
   it('uses the emulator backend URL by default in dev builds', () => {
     global.__DEV__ = true;
 
-    const { RUNTIME_TARGET, RUNTIME_TARGETS, SERVER_URL } = loadConfig();
+    const { RUNTIME_TARGET, RUNTIME_TARGETS, SERVER_URL } = loadConfigForPlatform('android');
 
     expect(RUNTIME_TARGET).toBe(RUNTIME_TARGETS.EMULATOR);
     expect(SERVER_URL).toBe('http://10.0.2.2:3010');
+  });
+
+  it('uses localhost for iOS simulator dev builds', () => {
+    global.__DEV__ = true;
+
+    const { RUNTIME_TARGET, RUNTIME_TARGETS, SERVER_URL } = loadConfigForPlatform('ios');
+
+    expect(RUNTIME_TARGET).toBe(RUNTIME_TARGETS.EMULATOR);
+    expect(SERVER_URL).toBe('http://localhost:3010');
   });
 
   it('keeps the physical device runtime target configurable without a stale LAN IP', () => {

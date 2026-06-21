@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, Linking, StatusBar } from 'react-native';
+import { StyleSheet, Text, View, Linking } from 'react-native';
 import { SERVER_URL } from '../config/runtimeConfig';
+import { setAndroidStatusBarColor } from '../utils/statusBar';
 import { useIsConnected } from 'react-native-offline';
 
 
@@ -12,10 +13,10 @@ import Offline from './components/offline.js';
 const Signup = ({ navigation }) => {
     //set statusbar color to color of container default color
     useEffect(() => {
-        StatusBar.setBackgroundColor("black");
+        setAndroidStatusBarColor("black");
 
         const interval = setInterval(() => {
-            StatusBar.setBackgroundColor("black");
+            setAndroidStatusBarColor("black");
         }, 10000);
 
         return () => clearInterval(interval);

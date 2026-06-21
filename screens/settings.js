@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, StatusBar, Dimensions, Pressable, BackHandler, AppState } from 'react-native';
+import { StyleSheet, Text, View, Dimensions, Pressable, BackHandler, AppState, Platform } from 'react-native';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from 'react';
 
@@ -8,11 +8,12 @@ import { SERVER_URL } from '../config/runtimeConfig';
 import Navbar from './components/navbar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipsync from '../clipboardModule';
+import { setAndroidStatusBarColor } from '../utils/statusBar';
 
 
 const Settings = ({ navigation, route }) => {
     //change status bar color
-    StatusBar.setBackgroundColor("#181818");
+    setAndroidStatusBarColor("#181818");
 
     //server url to get User details and logout
     const userURL = SERVER_URL + '/api/user';
@@ -25,8 +26,12 @@ const Settings = ({ navigation, route }) => {
     const [keyboardStatus, setKeyboardStatus] = useState({
         enabled: false,
         selected: false,
-        syncEnabled: false
+        syncEnabled: false,
+        configured: false,
+        backgroundCapable: false,
+        nativeMode: ''
     });
+    const isIos = Platform.OS === 'ios';
 
     //logout response
     const [auth, setAuth] = useState({
@@ -178,17 +183,35 @@ const Settings = ({ navigation, route }) => {
                     <Text style={styles.settings_text}>Email: {email}</Text>
                 </View>
                 <View style={styles.item}>
-                    <Text style={styles.settings_heading}>Keyboard Sync</Text>
-                    <Text style={styles.settings_text}>Keyboard enabled: {keyboardStatus.enabled ? 'Yes' : 'No'}</Text>
-                    <Text style={styles.settings_text}>Keyboard selected: {keyboardStatus.selected ? 'Yes' : 'No'}</Text>
+                    <Text style={styles.settings_heading}>{isIos ? 'iOS Active Sync' : 'Keyboard Sync'}</Text>
+                    {isIos ? (
+                        <>
+                            <Text style={styles.settings_text}>Configured: {keyboardStatus.configured ? 'Yes' : 'No'}</Text>
+                            <Text style={styles.settings_text}>Background sync: {keyboardStatus.backgroundCapable ? 'Available' : 'Foreground only'}</Text>
+                        </>
+                    ) : (
+                        <>
+                            <Text style={styles.settings_text}>Keyboard enabled: {keyboardStatus.enabled ? 'Yes' : 'No'}</Text>
+                            <Text style={styles.settings_text}>Keyboard selected: {keyboardStatus.selected ? 'Yes' : 'No'}</Text>
+                        </>
+                    )}
                     <Text style={styles.settings_text}>Sync service: {keyboardStatus.syncEnabled ? 'On' : 'Off'}</Text>
+                    {keyboardStatus.message ? <Text style={styles.settings_note}>{keyboardStatus.message}</Text> : null}
                     <View style={styles.button_row}>
-                        <Pressable style={styles.settings_button} onPress={handleOpenKeyboardSettings}>
-                            <Text style={styles.button_text}>Enable Keyboard</Text>
-                        </Pressable>
-                        <Pressable style={styles.settings_button} onPress={handleShowKeyboardPicker}>
-                            <Text style={styles.button_text}>Choose Keyboard</Text>
-                        </Pressable>
+                        {isIos ? (
+                            <Pressable style={styles.settings_button} onPress={handleOpenKeyboardSettings}>
+                                <Text style={styles.button_text}>Open App Settings</Text>
+                            </Pressable>
+                        ) : (
+                            <>
+                                <Pressable style={styles.settings_button} onPress={handleOpenKeyboardSettings}>
+                                    <Text style={styles.button_text}>Enable Keyboard</Text>
+                                </Pressable>
+                                <Pressable style={styles.settings_button} onPress={handleShowKeyboardPicker}>
+                                    <Text style={styles.button_text}>Choose Keyboard</Text>
+                                </Pressable>
+                            </>
+                        )}
                     </View>
                 </View>
                 <View style={styles.item}>
@@ -240,6 +263,13 @@ const styles = StyleSheet.create({
         color: 'white',
         fontSize: 20,
         paddingTop: 4
+    },
+    settings_note: {
+        color: '#c9fff2',
+        fontSize: 15,
+        lineHeight: 20,
+        paddingTop: 8,
+        paddingRight: 18
     },
     button_row: {
         flexDirection: 'row',

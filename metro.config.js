@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
 
 /**
@@ -6,6 +8,17 @@ const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
  *
  * @type {import('metro-config').MetroConfig}
  */
-const config = {};
+const nodeModulesCandidate = path.join(__dirname, 'node_modules');
+const nodeModulesPath = fs.existsSync(nodeModulesCandidate)
+  ? fs.realpathSync(nodeModulesCandidate)
+  : nodeModulesCandidate;
+
+const config = {
+  resolver: {
+    nodeModulesPaths: [nodeModulesPath],
+    unstable_enableSymlinks: true,
+  },
+  watchFolders: [nodeModulesPath],
+};
 
 module.exports = mergeConfig(getDefaultConfig(__dirname), config);

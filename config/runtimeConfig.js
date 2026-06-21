@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 const getGlobalString = (name) => {
   if (typeof globalThis === 'undefined') {
     return undefined;
@@ -14,8 +16,11 @@ const RUNTIME_TARGETS = Object.freeze({
   PRODUCTION: 'production',
 });
 
+const getDefaultEmulatorServerUrl = () =>
+  Platform.OS === 'ios' ? 'http://localhost:3010' : 'http://10.0.2.2:3010';
+
 const DEFAULT_SERVER_URLS = Object.freeze({
-  [RUNTIME_TARGETS.EMULATOR]: 'http://10.0.2.2:3010',
+  [RUNTIME_TARGETS.EMULATOR]: getDefaultEmulatorServerUrl(),
   [RUNTIME_TARGETS.STAGING]: 'https://staging-api.clipsync.example.com',
   [RUNTIME_TARGETS.PRODUCTION]: 'https://api.clipsync.example.com',
 });

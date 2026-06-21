@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, View, Text, Image, StatusBar, Pressable, TextInput, Platform } from "react-native";
+import { Alert, StyleSheet, View, Text, Image, Pressable, TextInput, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SERVER_URL } from "../config/runtimeConfig";
 import { useEffect, useRef, useState } from "react";
@@ -10,12 +10,13 @@ import {
     SOCKET_EVENTS,
     connectAndJoinSocket,
     createClipSyncSocket,
-    emitAndroidDeviceInfo,
-    emitAndroidDeviceJoin,
+    emitDeviceInfo,
+    emitDeviceJoin,
     emitClipboardMessage,
-    getStableAndroidDeviceId,
+    getStableDeviceId,
 } from "../socket/socketClient";
 import { configureNativeSync } from "../socket/syncConfig";
+import { setAndroidStatusBarColor } from "../utils/statusBar";
 
 
 //importing local assets 
@@ -367,16 +368,17 @@ export const resetDeviceSnapshotLifecycle = (snapshotLifecycle) => {
     return snapshotLifecycle.snapshotActive;
 };
 
-export const handleAndroidSocketReconnect = async ({
+export const handleDeviceSocketReconnect = async ({
     socket: reconnectSocket,
     snapshotLifecycle,
-    joinAndroidDevice = emitAndroidDeviceJoin,
+    platformOS = Platform.OS,
+    joinDevice = emitDeviceJoin,
     log = console.log,
 }) => {
     resetDeviceSnapshotLifecycle(snapshotLifecycle);
 
     try {
-        await joinAndroidDevice(reconnectSocket);
+        await joinDevice(reconnectSocket, platformOS);
         log("successfully connected to socket!");
         return true;
     } catch (error) {
@@ -384,6 +386,17 @@ export const handleAndroidSocketReconnect = async ({
         return false;
     }
 };
+
+export const handleAndroidSocketReconnect = ({
+    joinAndroidDevice,
+    ...options
+} = {}) => handleDeviceSocketReconnect({
+    ...options,
+    platformOS: 'android',
+    joinDevice: joinAndroidDevice
+        ? (reconnectSocket) => joinAndroidDevice(reconnectSocket)
+        : emitDeviceJoin,
+});
 
 export const shouldStartClipboardService = ({
     start,
@@ -439,7 +452,7 @@ export const loadAuthenticatedUser = async ({
     fetchImpl = fetch,
     setUser,
     storage = AsyncStorage,
-    getDeviceId = getStableAndroidDeviceId,
+    getDeviceId = () => getStableDeviceId(Platform.OS),
     configureSync = configureNativeSync,
     localDeviceIdRef,
     clipsync = Clipsync,
@@ -492,7 +505,7 @@ export const loadAuthenticatedUser = async ({
 const Clipboard = ({ navigation, route }) => {
     //sets status bar color same as the navbar 
     useEffect(() => {
-        StatusBar.setBackgroundColor("#181818");
+        setAndroidStatusBarColor("#181818");
     })
 
     //const internet status function
@@ -665,14 +678,14 @@ const Clipboard = ({ navigation, route }) => {
         if (user.hasInfo === true) {
             const joinSocket = async () => {
                 console.log("userInfo:", user);
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
+                localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
 
                 if (socket.connected) {
-                    await emitAndroidDeviceJoin(socket);
+                    await emitDeviceJoin(socket, Platform.OS);
                     return;
                 }
 
-                await connectAndJoinSocket(socket);
+                await connectAndJoinSocket(socket, { platformOS: Platform.OS });
             };
 
             joinSocket().catch((error) => {
@@ -696,7 +709,7 @@ const Clipboard = ({ navigation, route }) => {
         const onDevicesSnapshot = async (data) => {
             logSocketDebug("devices snapshot:", data);
             if (!localDeviceIdRef.current) {
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
+                localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
             }
             snapshotModeRef.current = true;
             setRemoteDevices(prevVal => reconcileRemoteDevicesSnapshot(prevVal, data, localDeviceIdRef.current));
@@ -705,19 +718,19 @@ const Clipboard = ({ navigation, route }) => {
         const onDeviceConnected = async (data) => {
             logSocketDebug("data of devices recieved", data);
             if (!localDeviceIdRef.current) {
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
+                localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
             }
             setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
                 localDeviceId: localDeviceIdRef.current,
                 snapshotActive: snapshotModeRef.current,
             }));
-            await emitAndroidDeviceInfo(socket);
+            await emitDeviceInfo(socket, Platform.OS);
         };
 
         const onDeviceExisting = async (data) => {
             logSocketDebug("existing connection:", data);
             if (!localDeviceIdRef.current) {
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
+                localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
             }
             setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
                 localDeviceId: localDeviceIdRef.current,
@@ -726,7 +739,7 @@ const Clipboard = ({ navigation, route }) => {
         };
 
         const onDeviceSendInfo = async () => {
-            await emitAndroidDeviceInfo(socket);
+            await emitDeviceInfo(socket, Platform.OS);
         };
 
         const onDeviceDisconnected = (data) => {
@@ -746,9 +759,10 @@ const Clipboard = ({ navigation, route }) => {
         };
 
         const onSocketReconnect = () => {
-            handleAndroidSocketReconnect({
+            handleDeviceSocketReconnect({
                 socket,
                 snapshotLifecycle: snapshotModeRef,
+                platformOS: Platform.OS,
             });
         };
 
@@ -833,7 +847,7 @@ const Clipboard = ({ navigation, route }) => {
             const serviceResult = await startConfiguredClipboardService({
                 loadUser: handleUser,
                 setStart,
-                startService: () => Clipsync.startService(),
+                startService: () => Clipsync?.startService?.(),
                 snapshotLifecycle: snapshotModeRef,
             });
 
@@ -854,7 +868,7 @@ const Clipboard = ({ navigation, route }) => {
                 ...prevStatus,
                 syncEnabled: false,
             }));
-            Clipsync.stopService()
+            Clipsync?.stopService?.()
             console.log('service stopped');
             return;
         }

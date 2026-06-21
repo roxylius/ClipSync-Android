@@ -1,14 +1,20 @@
 import {
   ANDROID_DEVICE_INFO,
+  IOS_DEVICE_INFO,
   SOCKET_EVENTS,
   connectAndJoinSocket,
   createClipSyncSocket,
+  emitDeviceInfo,
+  emitDeviceJoin,
   getAndroidDeviceMetadata,
+  getDeviceMetadata,
+  getStableDeviceId,
   getStableAndroidDeviceId,
+  getStableIosDeviceId,
   emitAndroidDeviceInfo,
   emitAndroidDeviceJoin,
   emitClipboardMessage,
-  resetStableAndroidDeviceIdCache,
+  resetStableDeviceIdCache,
 } from '../socket/socketClient';
 import io from 'socket.io-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -21,7 +27,7 @@ describe('socketClient', () => {
   beforeEach(() => {
     io.connect.mockClear();
     AsyncStorage.clear();
-    resetStableAndroidDeviceIdCache();
+    resetStableDeviceIdCache();
   });
 
   it('creates a credentialed socket using the backend contract defaults', () => {
@@ -51,6 +57,17 @@ describe('socketClient', () => {
     });
   });
 
+  it('returns stable iOS metadata backed by a separate AsyncStorage key', async () => {
+    await AsyncStorage.setItem('clipsync.ios.deviceId', 'ios-stable-1');
+
+    await expect(getStableIosDeviceId()).resolves.toBe('ios-stable-1');
+    await expect(getDeviceMetadata('ios')).resolves.toEqual({
+      ...IOS_DEVICE_INFO,
+      deviceId: 'ios-stable-1',
+      device_id: 'ios-stable-1',
+    });
+  });
+
   it('generates and stores a stable Android device id once when absent', async () => {
     const firstId = await getStableAndroidDeviceId();
     const secondId = await getStableAndroidDeviceId();
@@ -58,6 +75,17 @@ describe('socketClient', () => {
     expect(firstId).toMatch(/^android-/);
     expect(secondId).toBe(firstId);
     await expect(AsyncStorage.getItem('clipsync.android.deviceId')).resolves.toBe(firstId);
+  });
+
+  it('generates and stores a stable iOS device id without reusing Android identity', async () => {
+    const iosId = await getStableDeviceId('ios');
+    const androidId = await getStableDeviceId('android');
+
+    expect(iosId).toMatch(/^ios-/);
+    expect(androidId).toMatch(/^android-/);
+    expect(iosId).not.toBe(androidId);
+    await expect(AsyncStorage.getItem('clipsync.ios.deviceId')).resolves.toBe(iosId);
+    await expect(AsyncStorage.getItem('clipsync.android.deviceId')).resolves.toBe(androidId);
   });
 
   it('returns one stable id for concurrent first-run calls while storage is empty', async () => {
@@ -113,6 +141,52 @@ describe('socketClient', () => {
         platform: 'android',
         deviceName: 'Android Device',
         syncEnabled: true,
+      })
+    );
+  });
+
+  it('emits platform-neutral iOS joins and info responses with stable metadata', async () => {
+    const socket = { emit: jest.fn() };
+
+    await AsyncStorage.setItem('clipsync.ios.deviceId', 'ios-stable-join');
+    await emitDeviceJoin(socket, 'ios');
+    await emitDeviceInfo(socket, 'ios');
+
+    expect(socket.emit).toHaveBeenNthCalledWith(
+      1,
+      SOCKET_EVENTS.DEVICE_JOIN,
+      expect.objectContaining({
+        ...IOS_DEVICE_INFO,
+        deviceId: 'ios-stable-join',
+        device_id: 'ios-stable-join',
+      })
+    );
+    expect(socket.emit).toHaveBeenNthCalledWith(
+      2,
+      SOCKET_EVENTS.DEVICE_INFO_RESPONSE,
+      expect.objectContaining({
+        deviceId: 'ios-stable-join',
+        device_id: 'ios-stable-join',
+        deviceType: 'ios',
+        platform: 'ios',
+        syncMode: 'ios-active',
+      })
+    );
+  });
+
+  it('can join a connected socket as iOS when the caller supplies the platform', async () => {
+    const socket = { connected: true, emit: jest.fn() };
+
+    await AsyncStorage.setItem('clipsync.ios.deviceId', 'ios-connected');
+    await expect(connectAndJoinSocket(socket, { platformOS: 'ios' })).resolves.toBe(socket);
+
+    expect(socket.emit).toHaveBeenCalledWith(
+      SOCKET_EVENTS.DEVICE_JOIN,
+      expect.objectContaining({
+        deviceId: 'ios-connected',
+        device_id: 'ios-connected',
+        deviceType: 'ios',
+        platform: 'ios',
       })
     );
   });
