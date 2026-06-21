@@ -1,0 +1,10 @@
+apply plugin: "com.android.library"
+
+android {
+    namespace "rkr.simplekeyboard.inputmethod"
+    compileSdkVersion rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+    }
+}

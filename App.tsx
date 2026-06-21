@@ -18,14 +18,16 @@ const Stack = createNativeStackNavigator();
 const App = () => {
 
   //handle if user already logged in
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState<boolean | null>(null);
 
   useEffect(() => {
     // Check if the user is logged in by reading from AsyncStorage
     const checkLoginStatus = async () => {
       const userId = await AsyncStorage.getItem("id");
       console.log(userId);
-      if (!userId) {
+      if (userId) {
+        setIsLogin(true);
+      } else {
         setIsLogin(false);
         console.log("Not logged in, redirecting to signup screen");
       }
@@ -34,6 +36,9 @@ const App = () => {
     checkLoginStatus();
   }, []); // Make sure to include navigation in the dependency array
 
+  if (isLogin === null) {
+    return null;
+  }
 
   return (
     <>

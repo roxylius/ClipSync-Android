@@ -1,0 +1,23 @@
+diff --git a/node_modules/react-native-background-actions/android/build.gradle b/node_modules/react-native-background-actions/android/build.gradle
+index f7c92c8..31849ba 100644
+--- a/node_modules/react-native-background-actions/android/build.gradle
++++ b/node_modules/react-native-background-actions/android/build.gradle
+@@ -5,6 +5,8 @@ def safeExtGet(prop, fallback) {
+ }
+ 
+ android {
++    namespace "com.asterinet.react.bgactions"
++
+     compileSdkVersion safeExtGet('compileSdkVersion', 31)
+ 
+     defaultConfig {
+diff --git a/node_modules/react-native-background-actions/android/src/main/AndroidManifest.xml b/node_modules/react-native-background-actions/android/src/main/AndroidManifest.xml
+index b67ef4d..682184a 100644
+--- a/node_modules/react-native-background-actions/android/src/main/AndroidManifest.xml
++++ b/node_modules/react-native-background-actions/android/src/main/AndroidManifest.xml
+@@ -1,4 +1,4 @@
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.asterinet.react.bgactions">
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <application>
+         <service android:name=".RNBackgroundActionsTask"/>

@@ -2,13 +2,21 @@ package com.clipsync;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.view.inputmethod.InputMethodManager;
 
+import com.clipsync.ime.ClipsyncKeyboardService;
+import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Callback;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
+import com.facebook.react.bridge.WritableMap;
 
 import java.util.Objects;
 
@@ -32,12 +40,86 @@ public class ClipsyncModule extends ReactContextBaseJavaModule {
 
     @ReactMethod
     public void startService() {
-        reactContext.startService(new Intent(reactContext, ClipsyncService.class));
+        ClipsyncSyncState.setSyncEnabled(reactContext, true);
+        startClipsyncService();
+    }
+
+    private void startClipsyncService() {
+        Intent intent = new Intent(reactContext, ClipsyncService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            reactContext.startForegroundService(intent);
+        } else {
+            reactContext.startService(intent);
+        }
     }
 
     @ReactMethod
     public void stopService() {
-        reactContext.stopService(new Intent(reactContext, ClipsyncService.class));
+        Intent intent = new Intent(reactContext, ClipsyncService.class);
+        intent.setAction(ClipsyncService.ACTION_STOP);
+        reactContext.startService(intent);
+    }
+
+    @ReactMethod
+    public void configureSync(String serverUrl, String deviceId, String syncToken) {
+        ClipsyncSyncState.setSyncConfig(reactContext, serverUrl, deviceId, syncToken);
+        if (ClipsyncSyncState.isSyncEnabled(reactContext)) {
+            startClipsyncService();
+        }
+    }
+
+    @ReactMethod
+    public void openKeyboardSettings() {
+        Intent intent = new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        reactContext.startActivity(intent);
+    }
+
+    @ReactMethod
+    public void showKeyboardPicker() {
+        InputMethodManager inputMethodManager =
+                (InputMethodManager) reactContext.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (inputMethodManager != null) {
+            inputMethodManager.showInputMethodPicker();
+        }
+    }
+
+    @ReactMethod
+    public void getKeyboardStatus(Callback successCallback, Callback errorCallback) {
+        try {
+            String imeId = new ComponentName(reactContext, ClipsyncKeyboardService.class)
+                    .flattenToString();
+            String enabledInputMethods = Settings.Secure.getString(
+                    reactContext.getContentResolver(),
+                    Settings.Secure.ENABLED_INPUT_METHODS);
+            String selectedInputMethod = Settings.Secure.getString(
+                    reactContext.getContentResolver(),
+                    Settings.Secure.DEFAULT_INPUT_METHOD);
+
+            boolean enabled = false;
+            if (enabledInputMethods != null) {
+                for (String inputMethod : TextUtils.split(enabledInputMethods, ":")) {
+                    String inputMethodId = inputMethod.split(";")[0];
+                    if (imeId.equals(inputMethodId)) {
+                        enabled = true;
+                        break;
+                    }
+                }
+            }
+
+            WritableMap status = Arguments.createMap();
+            status.putBoolean("enabled", enabled);
+            status.putBoolean("selected", imeId.equals(selectedInputMethod));
+            status.putBoolean("syncEnabled", ClipsyncSyncState.isSyncEnabled(reactContext));
+            status.putBoolean("configured", ClipsyncSocketPayloads.isConfigReady(
+                    ClipsyncSyncState.getServerUrl(reactContext),
+                    ClipsyncSyncState.getDeviceId(reactContext),
+                    ClipsyncSyncState.getSyncToken(reactContext)));
+            status.putString("imeId", imeId);
+            successCallback.invoke(status);
+        } catch (Exception e) {
+            errorCallback.invoke("GET_KEYBOARD_STATUS_ERROR", e.getMessage());
+        }
     }
 
     @ReactMethod

@@ -1,12 +1,13 @@
-import { StyleSheet, Text, View, StatusBar, Dimensions, Pressable, BackHandler } from 'react-native';
+import { StyleSheet, Text, View, StatusBar, Dimensions, Pressable, BackHandler, AppState } from 'react-native';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from 'react';
 
 
 //local assets
-import { SERVER_URL } from '../assets/constants';
+import { SERVER_URL } from '../config/runtimeConfig';
 import Navbar from './components/navbar';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Clipsync from '../clipboardModule';
 
 
 const Settings = ({ navigation, route }) => {
@@ -21,6 +22,11 @@ const Settings = ({ navigation, route }) => {
     //react hooks
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
+    const [keyboardStatus, setKeyboardStatus] = useState({
+        enabled: false,
+        selected: false,
+        syncEnabled: false
+    });
 
     //logout response
     const [auth, setAuth] = useState({
@@ -28,8 +34,16 @@ const Settings = ({ navigation, route }) => {
         message: ''
     });
 
-    //gets height and width of the current device
-    console.log(Dimensions.get('window').width);
+    const refreshKeyboardStatus = () => {
+        if (!Clipsync?.getKeyboardStatus) {
+            return;
+        }
+
+        Clipsync.getKeyboardStatus(
+            (status) => setKeyboardStatus(status),
+            (error) => console.log("Keyboard status error:", error)
+        );
+    };
 
 
     useEffect(() => {
@@ -79,6 +93,21 @@ const Settings = ({ navigation, route }) => {
 
     }, [])
 
+    useEffect(() => {
+        refreshKeyboardStatus();
+        const unsubscribe = navigation.addListener('focus', refreshKeyboardStatus);
+        const appStateSubscription = AppState.addEventListener('change', (state) => {
+            if (state === 'active') {
+                refreshKeyboardStatus();
+            }
+        });
+
+        return () => {
+            unsubscribe();
+            appStateSubscription.remove();
+        };
+    }, [navigation])
+
     //handle Logout
     const handleLogout = async () => {
         console.log("logout clicked");
@@ -126,6 +155,18 @@ const Settings = ({ navigation, route }) => {
         BackHandler.exitApp();
     }
 
+    const handleOpenKeyboardSettings = () => {
+        if (Clipsync?.openKeyboardSettings) {
+            Clipsync.openKeyboardSettings();
+        }
+    }
+
+    const handleShowKeyboardPicker = () => {
+        if (Clipsync?.showKeyboardPicker) {
+            Clipsync.showKeyboardPicker();
+        }
+    }
+
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -135,6 +176,20 @@ const Settings = ({ navigation, route }) => {
                     <Text style={styles.settings_heading}>Profile</Text>
                     <Text style={styles.settings_text}>Name: {username}</Text>
                     <Text style={styles.settings_text}>Email: {email}</Text>
+                </View>
+                <View style={styles.item}>
+                    <Text style={styles.settings_heading}>Keyboard Sync</Text>
+                    <Text style={styles.settings_text}>Keyboard enabled: {keyboardStatus.enabled ? 'Yes' : 'No'}</Text>
+                    <Text style={styles.settings_text}>Keyboard selected: {keyboardStatus.selected ? 'Yes' : 'No'}</Text>
+                    <Text style={styles.settings_text}>Sync service: {keyboardStatus.syncEnabled ? 'On' : 'Off'}</Text>
+                    <View style={styles.button_row}>
+                        <Pressable style={styles.settings_button} onPress={handleOpenKeyboardSettings}>
+                            <Text style={styles.button_text}>Enable Keyboard</Text>
+                        </Pressable>
+                        <Pressable style={styles.settings_button} onPress={handleShowKeyboardPicker}>
+                            <Text style={styles.button_text}>Choose Keyboard</Text>
+                        </Pressable>
+                    </View>
                 </View>
                 <View style={styles.item}>
                     <Pressable onPress={handleLogout}>
@@ -157,7 +212,7 @@ const Settings = ({ navigation, route }) => {
     );
 }
 
-const styles = new StyleSheet.create({
+const styles = StyleSheet.create({
     safeArea: {
         flex: 1
     },
@@ -185,6 +240,25 @@ const styles = new StyleSheet.create({
         color: 'white',
         fontSize: 20,
         paddingTop: 4
+    },
+    button_row: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        paddingTop: 14
+    },
+    settings_button: {
+        borderWidth: 1,
+        borderColor: 'white',
+        borderRadius: 8,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        marginRight: 10,
+        marginBottom: 8
+    },
+    button_text: {
+        color: 'white',
+        fontSize: 16,
+        fontWeight: 'bold'
     },
     smallTextAlert: {
         color: 'red',

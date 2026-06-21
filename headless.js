@@ -1,15 +1,33 @@
 // import * as clipboard from 'expo-clipboard';
-import io from 'socket.io-client';
-import { SERVER_URL } from './assets/constants';
 import { AppState } from 'react-native';
-
-//local imports
-import Clipsync from './clipboardModule';
+import {
+    connectAndJoinSocket,
+    createClipSyncSocket,
+    emitClipboardMessage,
+} from './socket/socketClient';
 
 //create a socket connection
-const socket = io.connect(SERVER_URL);
+const socket = createClipSyncSocket();
 
-const MyHeadlessTask = async () => {
+const emitCopiedMessage = async (content) => {
+    if (!content) {
+        return;
+    }
+
+    try {
+        await connectAndJoinSocket(socket);
+        emitClipboardMessage(socket, content);
+    } catch (error) {
+        console.log('[background] Error in socket connection: ', error);
+    }
+};
+
+const MyHeadlessTask = async (taskData = {}) => {
+    if (taskData.clipboardContent) {
+        await emitCopiedMessage(taskData.clipboardContent);
+        return;
+    }
+
     if (AppState.currentState === 'background') {
         console.log('[background] App is Background!');
 
@@ -27,18 +45,13 @@ const MyHeadlessTask = async () => {
                 console.log('[background] successfully connected to socket!');
             });
 
-            await socket.connect();
+            try {
+                await connectAndJoinSocket(socket);
+            } catch (error) {
+                console.log('[background] Error in socket connection: ', error);
+            }
         }
 
-        // clipboard event listener
-        Clipsync.getClipboardContent(
-            (content) => {
-                console.log('Clipboard content:', content);
-            },
-            (error) => {
-                console.error('Error getting clipboard content:', error);
-            }
-        );
         // console.log("text in clipboard :", text)
 
         // // Stringify the text before storing it in AsyncStorage
@@ -57,4 +70,3 @@ const MyHeadlessTask = async () => {
 };
 
 export default MyHeadlessTask;
-

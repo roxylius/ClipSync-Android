@@ -114,6 +114,12 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    implementation project(":simplekeyboard")
+    implementation("io.socket:socket.io-client:2.1.2") {
+        // Android provides org.json; excluding avoids duplicate classes.
+        exclude group: "org.json", module: "json"
+    }
+    testImplementation("junit:junit:4.13.2")
 
     debugImplementation("com.facebook.flipper:flipper:${FLIPPER_VERSION}")
     debugImplementation("com.facebook.flipper:flipper-network-plugin:${FLIPPER_VERSION}") {

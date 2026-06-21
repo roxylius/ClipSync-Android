@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, Linking, StatusBar } from 'react-native';
-import { SERVER_URL } from '../assets/constants.js';
+import { SERVER_URL } from '../config/runtimeConfig';
 import { useIsConnected } from 'react-native-offline';
 
 
