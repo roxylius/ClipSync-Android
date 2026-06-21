@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, Image, StatusBar, Pressable, TextInput, Platform, ScrollView } from "react-native";
+import { Alert, StyleSheet, Image, Pressable, TextInput, Platform, ScrollView } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SERVER_URL } from "../config/runtimeConfig";
 import { useEffect, useRef, useState } from "react";
@@ -11,12 +11,13 @@ import {
     SOCKET_EVENTS,
     connectAndJoinSocket,
     createClipSyncSocket,
-    emitAndroidDeviceInfo,
-    emitAndroidDeviceJoin,
+    emitDeviceInfo,
+    emitDeviceJoin,
     emitClipboardMessage,
-    getStableAndroidDeviceId,
+    getStableDeviceId,
 } from "../socket/socketClient";
 import { configureNativeSync } from "../socket/syncConfig";
+import { setAndroidStatusBarColor } from "../utils/statusBar";
 
 
 //importing local assets 
@@ -405,22 +406,39 @@ export const resetDeviceSnapshotLifecycle = (snapshotLifecycle) => {
     return snapshotLifecycle.snapshotActive;
 };
 
-export const handleAndroidSocketReconnect = async ({
+export const handleDeviceSocketReconnect = async ({
     socket: reconnectSocket,
     snapshotLifecycle,
-    joinAndroidDevice = emitAndroidDeviceJoin,
+    platformOS = Platform.OS,
+    joinDevice = emitDeviceJoin,
     log = console.log,
 }) => {
     resetDeviceSnapshotLifecycle(snapshotLifecycle);
 
     try {
-        await joinAndroidDevice(reconnectSocket);
+        await joinDevice(reconnectSocket, platformOS);
         log("successfully connected to socket!");
         return true;
     } catch (error) {
         log("Error rejoining socket after reconnect: ", error);
         return false;
     }
+};
+
+export const handleAndroidSocketReconnect = ({
+    joinAndroidDevice,
+    joinDevice,
+    ...options
+} = {}) => {
+    const androidJoinDevice = joinAndroidDevice
+        ? (socketToJoin) => joinAndroidDevice(socketToJoin)
+        : joinDevice;
+
+    return handleDeviceSocketReconnect({
+        ...options,
+        platformOS: 'android',
+        joinDevice: androidJoinDevice,
+    });
 };
 
 export const shouldStartClipboardService = ({
@@ -567,7 +585,7 @@ export const loadAuthenticatedUser = async ({
     fetchImpl = fetch,
     setUser,
     storage = AsyncStorage,
-    getDeviceId = getStableAndroidDeviceId,
+    getDeviceId = () => getStableDeviceId(Platform.OS),
     configureSync = configureNativeSync,
     localDeviceIdRef,
     clipsync = Clipsync,
@@ -629,10 +647,8 @@ export const loadAuthenticatedUser = async ({
 const Clipboard = ({ navigation, route }) => {
     //sets status bar color same as the navbar 
     useEffect(() => {
-        if (Platform.OS === 'android') {
-            StatusBar.setBackgroundColor(colors.bg);
-        }
-    }, [])
+        setAndroidStatusBarColor(colors.bg);
+    }, []);
 
     //const internet status function
     const isOnline = useIsConnected();
@@ -827,14 +843,14 @@ const Clipboard = ({ navigation, route }) => {
         if (user.hasInfo === true) {
             const joinSocket = async () => {
                 console.log("userInfo:", user);
-                localDeviceIdRef.current = await getStableAndroidDeviceId();
+                localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
 
                 if (socket.connected) {
-                    await emitAndroidDeviceJoin(socket);
+                    await emitDeviceJoin(socket, Platform.OS);
                     return;
                 }
 
-                await connectAndJoinSocket(socket);
+                await connectAndJoinSocket(socket, { platformOS: Platform.OS });
             };
 
             joinSocket().catch((error) => {
@@ -859,7 +875,7 @@ const Clipboard = ({ navigation, route }) => {
             void runSocketAsyncHandler('devices snapshot', async () => {
                 logSocketDebug("devices snapshot:", data);
                 if (!localDeviceIdRef.current) {
-                    localDeviceIdRef.current = await getStableAndroidDeviceId();
+                    localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
                 }
                 snapshotModeRef.current = true;
                 setRemoteDevices(prevVal => reconcileRemoteDevicesSnapshot(prevVal, data, localDeviceIdRef.current));
@@ -870,13 +886,13 @@ const Clipboard = ({ navigation, route }) => {
             void runSocketAsyncHandler('device connected', async () => {
                 logSocketDebug("data of devices recieved", data);
                 if (!localDeviceIdRef.current) {
-                    localDeviceIdRef.current = await getStableAndroidDeviceId();
+                    localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
                 }
                 setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
                     localDeviceId: localDeviceIdRef.current,
                     snapshotActive: snapshotModeRef.current,
                 }));
-                await emitAndroidDeviceInfo(socket);
+                await emitDeviceInfo(socket, Platform.OS);
             });
         };
 
@@ -884,7 +900,7 @@ const Clipboard = ({ navigation, route }) => {
             void runSocketAsyncHandler('device existing', async () => {
                 logSocketDebug("existing connection:", data);
                 if (!localDeviceIdRef.current) {
-                    localDeviceIdRef.current = await getStableAndroidDeviceId();
+                    localDeviceIdRef.current = await getStableDeviceId(Platform.OS);
                 }
                 setRemoteDevices(prevVal => upsertRemoteDevice(prevVal, data, {
                     localDeviceId: localDeviceIdRef.current,
@@ -895,7 +911,7 @@ const Clipboard = ({ navigation, route }) => {
 
         const onDeviceSendInfo = () => {
             void runSocketAsyncHandler('device send info', async () => {
-                await emitAndroidDeviceInfo(socket);
+                await emitDeviceInfo(socket, Platform.OS);
             });
         };
 
@@ -920,9 +936,10 @@ const Clipboard = ({ navigation, route }) => {
         };
 
         const onSocketReconnect = () => {
-            void runSocketAsyncHandler('socket reconnect', async () => handleAndroidSocketReconnect({
+            void runSocketAsyncHandler('socket reconnect', async () => handleDeviceSocketReconnect({
                     socket,
                     snapshotLifecycle: snapshotModeRef,
+                    platformOS: Platform.OS,
                 })
             );
         };

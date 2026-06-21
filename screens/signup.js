@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Linking, StatusBar, ScrollView, Platform } from 'react-native';
+import { StyleSheet, Linking, ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 import { SERVER_URL } from '../config/runtimeConfig';
+import { setAndroidStatusBarColor } from '../utils/statusBar';
 import { useIsConnected } from 'react-native-offline';
 
 
@@ -75,10 +76,8 @@ export const submitSignupRequest = async ({
 const Signup = ({ navigation }) => {
     //set statusbar color to color of container default color
     useEffect(() => {
-        if (Platform.OS === 'android') {
-            StatusBar.setBackgroundColor(colors.bg);
-        }
-    }, [])
+        setAndroidStatusBarColor(colors.bg);
+    }, []);
 
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');

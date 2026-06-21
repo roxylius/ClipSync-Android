@@ -7,6 +7,7 @@ import {
   areRemoteDeviceListsEquivalent,
   clearRemoteDevicesOnLocalDisconnect,
   getInitialServiceStarted,
+  handleDeviceSocketReconnect,
   handleAndroidSocketReconnect,
   reconcileRemoteDevicesSnapshot,
   removeRemoteDevice,
@@ -650,6 +651,27 @@ describe('clipboard listener policy', () => {
     expect(lifecycle.current).toBe(false);
     expect(joinAndroidDevice).toHaveBeenCalledWith(socket);
   });
+
+  it('resets snapshot lifecycle and rejoins with iOS metadata on reconnect', async () => {
+    const socket = {emit: jest.fn()};
+    const lifecycle = {current: true};
+    const joinDevice = jest.fn(async () => undefined);
+    const log = jest.fn();
+
+    await expect(
+      handleDeviceSocketReconnect({
+        socket,
+        snapshotLifecycle: lifecycle,
+        platformOS: 'ios',
+        joinDevice,
+        log,
+      })
+    ).resolves.toBe(true);
+
+    expect(lifecycle.current).toBe(false);
+    expect(joinDevice).toHaveBeenCalledWith(socket, 'ios');
+  });
+
 
   it('logs reconnect join failures without throwing unhandled rejections', async () => {
     const socket = {emit: jest.fn()};

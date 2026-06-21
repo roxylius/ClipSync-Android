@@ -1,4 +1,4 @@
-import { Animated, Image, Pressable, StyleSheet, StatusBar, BackHandler, AppState, Platform, ScrollView } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, BackHandler, AppState, Platform, ScrollView } from 'react-native';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
@@ -10,6 +10,7 @@ import Navbar from './components/navbar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipsync from '../clipboardModule';
 import { ScreenShell, colors } from './components/designSystem';
+import { setAndroidStatusBarColor } from '../utils/statusBar';
 
 const appIcon = require('../assets/icon@2.6.png');
 const keyboardIcon = require('../assets/images/smartphone.png');
@@ -274,9 +275,7 @@ const SettingsRow = ({
 const Settings = ({ navigation, route }) => {
     //change status bar color
     useEffect(() => {
-        if (Platform.OS === 'android') {
-            StatusBar.setBackgroundColor(colors.bg);
-        }
+        setAndroidStatusBarColor(colors.bg);
     }, []);
 
     //server url to get User details and logout
@@ -290,8 +289,13 @@ const Settings = ({ navigation, route }) => {
     const [keyboardStatus, setKeyboardStatus] = useState({
         enabled: false,
         selected: false,
-        syncEnabled: false
+        syncEnabled: false,
+        configured: false,
+        backgroundCapable: false,
+        nativeMode: '',
+        message: '',
     });
+    const isIos = Platform.OS === 'ios';
 
     //logout response
     const [auth, setAuth] = useState({
@@ -391,15 +395,23 @@ const Settings = ({ navigation, route }) => {
     }
 
     const profileSubtitle = [username, email].filter(Boolean).join(' - ') || 'Not loaded';
-    const enabledSubtitle = keyboardStatus.enabled
-        ? 'Enabled in Android input methods'
-        : 'Open Android keyboard settings to enable it';
-    const selectedSubtitle = keyboardStatus.selected
-        ? 'ClipSync is the active keyboard'
-        : 'Choose ClipSync from the input method picker';
+    const enabledSubtitle = isIos
+        ? 'iOS active sync is configured inside the app'
+        : keyboardStatus.enabled
+            ? 'Enabled in Android input methods'
+            : 'Open Android keyboard settings to enable it';
+    const selectedSubtitle = isIos
+        ? keyboardStatus.backgroundCapable
+            ? 'Background clipboard sync is available'
+            : 'Foreground and user-initiated sync only'
+        : keyboardStatus.selected
+            ? 'ClipSync is the active keyboard'
+            : 'Choose ClipSync from the input method picker';
     const serviceSubtitle = keyboardStatus.syncEnabled
         ? 'Foreground service is keeping sync alive'
-        : 'Start service from the sync console';
+        : isIos
+            ? 'Start active sync from the sync console'
+            : 'Start service from the sync console';
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -428,17 +440,17 @@ const Settings = ({ navigation, route }) => {
                     <SettingsSection title="Keyboard">
                         <SettingsRow
                             iconSource={keyboardIcon}
-                            title="ClipSync keyboard"
+                            title={isIos ? 'iOS active sync' : 'ClipSync keyboard'}
                             subtitle={enabledSubtitle}
-                            value={keyboardStatus.enabled ? 'On' : 'Off'}
+                            value={isIos ? (keyboardStatus.configured ? 'Ready' : 'Setup') : (keyboardStatus.enabled ? 'On' : 'Off')}
                             onPress={handleOpenKeyboardSettings}
                         />
                         <SettingsRow
                             iconSource={settingsIcon}
-                            title="Active input method"
+                            title={isIos ? 'Sync capability' : 'Active input method'}
                             subtitle={selectedSubtitle}
-                            value={keyboardStatus.selected ? 'Selected' : 'Choose'}
-                            onPress={handleShowKeyboardPicker}
+                            value={isIos ? (keyboardStatus.nativeMode || 'ios-active') : (keyboardStatus.selected ? 'Selected' : 'Choose')}
+                            onPress={isIos ? undefined : handleShowKeyboardPicker}
                         />
                         <SettingsRow
                             iconSource={syncIcon}
@@ -447,19 +459,22 @@ const Settings = ({ navigation, route }) => {
                             value={keyboardStatus.syncEnabled ? 'Running' : 'Stopped'}
                             isLast
                         />
+                        {keyboardStatus.message ? (
+                            <Text style={styles.settingsNote}>{keyboardStatus.message}</Text>
+                        ) : null}
                     </SettingsSection>
 
                     <SettingsSection title="App">
                         <SettingsRow
                             iconSource={backIcon}
                             title="Logout"
-                            subtitle="Sign out from this Android device"
+                            subtitle={`Sign out from this ${isIos ? 'iOS' : 'Android'} device`}
                             onPress={handleLogout}
                         />
                         <SettingsRow
                             iconSource={settingsIcon}
                             title="Exit app"
-                            subtitle="Close ClipSync on this emulator"
+                            subtitle="Close ClipSync on this device"
                             onPress={handleExit}
                             danger
                             isLast
@@ -502,6 +517,13 @@ const styles = StyleSheet.create({
         fontSize: 15,
         lineHeight: 21,
         letterSpacing: 0,
+    },
+    settingsNote: {
+        color: colors.muted,
+        fontSize: 13,
+        lineHeight: 18,
+        paddingHorizontal: 16,
+        paddingBottom: 16,
     },
     section: {
         marginBottom: 22,

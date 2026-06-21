@@ -1,8 +1,17 @@
 import io from 'socket.io-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { SERVER_URL } from '../config/runtimeConfig';
 
 const ANDROID_DEVICE_ID_STORAGE_KEY = 'clipsync.android.deviceId';
+const IOS_DEVICE_ID_STORAGE_KEY = 'clipsync.ios.deviceId';
+
+const DEVICE_PLATFORMS = {
+    ANDROID: 'android',
+    IOS: 'ios',
+};
+
+const DEFAULT_DEVICE_PLATFORM = DEVICE_PLATFORMS.ANDROID;
 
 const SOCKET_EVENTS = {
     CONNECT: 'connect',
@@ -28,9 +37,31 @@ const ANDROID_DEVICE_INFO = {
     syncEnabled: true,
 };
 
-let fallbackAndroidDeviceId;
-let cachedAndroidDeviceId;
-let pendingAndroidDeviceId;
+const IOS_DEVICE_INFO = {
+    isMobile: true,
+    deviceType: 'ios',
+    platform: 'ios',
+    deviceName: 'iPhone / iPad',
+    syncEnabled: true,
+    syncMode: 'ios-active',
+};
+
+const DEVICE_INFO_BY_PLATFORM = {
+    [DEVICE_PLATFORMS.ANDROID]: ANDROID_DEVICE_INFO,
+    [DEVICE_PLATFORMS.IOS]: IOS_DEVICE_INFO,
+};
+
+const DEVICE_ID_STORAGE_KEYS = {
+    [DEVICE_PLATFORMS.ANDROID]: ANDROID_DEVICE_ID_STORAGE_KEY,
+    [DEVICE_PLATFORMS.IOS]: IOS_DEVICE_ID_STORAGE_KEY,
+};
+
+const fallbackDeviceIds = {};
+const cachedDeviceIds = {};
+const pendingDeviceIds = {};
+
+const normalizeDevicePlatform = (platformOS = DEFAULT_DEVICE_PLATFORM) =>
+    platformOS === DEVICE_PLATFORMS.IOS ? DEVICE_PLATFORMS.IOS : DEVICE_PLATFORMS.ANDROID;
 
 const createRandomIdPart = () => {
     if (globalThis.crypto?.randomUUID) {
@@ -48,58 +79,94 @@ const createRandomIdPart = () => {
         .slice(2)}`;
 };
 
-const createAndroidDeviceId = () => `android-${createRandomIdPart()}`;
+const createDeviceId = (platformOS = DEFAULT_DEVICE_PLATFORM) =>
+    `${normalizeDevicePlatform(platformOS)}-${createRandomIdPart()}`;
 
-const resolveStableAndroidDeviceId = async (storage) => {
+const resolveStableDeviceId = async (platformOS, storage) => {
+    const normalizedPlatform = normalizeDevicePlatform(platformOS);
+    const storageKey = DEVICE_ID_STORAGE_KEYS[normalizedPlatform];
     let generatedDeviceId;
 
     try {
-        const storedDeviceId = await storage?.getItem?.(ANDROID_DEVICE_ID_STORAGE_KEY);
+        const storedDeviceId = await storage?.getItem?.(storageKey);
         if (storedDeviceId) {
-            cachedAndroidDeviceId = storedDeviceId;
+            cachedDeviceIds[normalizedPlatform] = storedDeviceId;
             return storedDeviceId;
         }
 
-        generatedDeviceId = createAndroidDeviceId();
-        await storage?.setItem?.(ANDROID_DEVICE_ID_STORAGE_KEY, generatedDeviceId);
-        cachedAndroidDeviceId = generatedDeviceId;
+        generatedDeviceId = createDeviceId(normalizedPlatform);
+        await storage?.setItem?.(storageKey, generatedDeviceId);
+        cachedDeviceIds[normalizedPlatform] = generatedDeviceId;
         return generatedDeviceId;
     } catch (error) {
-        if (!fallbackAndroidDeviceId) {
-            fallbackAndroidDeviceId = generatedDeviceId ?? createAndroidDeviceId();
+        if (!fallbackDeviceIds[normalizedPlatform]) {
+            fallbackDeviceIds[normalizedPlatform] = generatedDeviceId ?? createDeviceId(normalizedPlatform);
         }
-        return fallbackAndroidDeviceId;
+        return fallbackDeviceIds[normalizedPlatform];
     }
 };
 
-const getStableAndroidDeviceId = async (storage = AsyncStorage) => {
-    if (cachedAndroidDeviceId) {
-        return cachedAndroidDeviceId;
+const getStableDeviceId = async (platformOS = DEFAULT_DEVICE_PLATFORM, storage = AsyncStorage) => {
+    const normalizedPlatform = normalizeDevicePlatform(platformOS);
+
+    if (cachedDeviceIds[normalizedPlatform]) {
+        return cachedDeviceIds[normalizedPlatform];
     }
 
-    if (!pendingAndroidDeviceId) {
-        pendingAndroidDeviceId = resolveStableAndroidDeviceId(storage).finally(() => {
-            pendingAndroidDeviceId = null;
+    if (!pendingDeviceIds[normalizedPlatform]) {
+        pendingDeviceIds[normalizedPlatform] = resolveStableDeviceId(normalizedPlatform, storage).finally(() => {
+            pendingDeviceIds[normalizedPlatform] = null;
         });
     }
 
-    return pendingAndroidDeviceId;
+    return pendingDeviceIds[normalizedPlatform];
+};
+
+const getStableCurrentDeviceId = async (storage = AsyncStorage) => {
+    return getStableDeviceId(Platform.OS, storage);
+};
+
+const getStableAndroidDeviceId = async (storage = AsyncStorage) => {
+    return getStableDeviceId(DEVICE_PLATFORMS.ANDROID, storage);
+};
+
+const getStableIosDeviceId = async (storage = AsyncStorage) => {
+    return getStableDeviceId(DEVICE_PLATFORMS.IOS, storage);
+};
+
+const resetStableDeviceIdCache = (platformOS) => {
+    const platforms = platformOS
+        ? [normalizeDevicePlatform(platformOS)]
+        : Object.values(DEVICE_PLATFORMS);
+
+    platforms.forEach((platform) => {
+        cachedDeviceIds[platform] = null;
+        pendingDeviceIds[platform] = null;
+        fallbackDeviceIds[platform] = null;
+    });
 };
 
 const resetStableAndroidDeviceIdCache = () => {
-    cachedAndroidDeviceId = null;
-    pendingAndroidDeviceId = null;
-    fallbackAndroidDeviceId = null;
+    resetStableDeviceIdCache(DEVICE_PLATFORMS.ANDROID);
 };
 
-const getAndroidDeviceMetadata = async () => {
-    const deviceId = await getStableAndroidDeviceId();
+const getDeviceMetadata = async (platformOS = DEFAULT_DEVICE_PLATFORM) => {
+    const normalizedPlatform = normalizeDevicePlatform(platformOS);
+    const deviceId = await getStableDeviceId(normalizedPlatform);
 
     return {
-        ...ANDROID_DEVICE_INFO,
+        ...DEVICE_INFO_BY_PLATFORM[normalizedPlatform],
         deviceId,
         device_id: deviceId,
     };
+};
+
+const getAndroidDeviceMetadata = async () => {
+    return getDeviceMetadata(DEVICE_PLATFORMS.ANDROID);
+};
+
+const getIosDeviceMetadata = async () => {
+    return getDeviceMetadata(DEVICE_PLATFORMS.IOS);
 };
 
 const createClipSyncSocket = (serverUrl = SERVER_URL, overrides = {}) =>
@@ -113,14 +180,22 @@ const createClipSyncSocket = (serverUrl = SERVER_URL, overrides = {}) =>
         ...overrides,
     });
 
+const emitDeviceJoin = async (socket, platformOS = DEFAULT_DEVICE_PLATFORM) => {
+    const deviceMetadata = await getDeviceMetadata(platformOS);
+    socket.emit(SOCKET_EVENTS.DEVICE_JOIN, deviceMetadata);
+};
+
+const emitDeviceInfo = async (socket, platformOS = DEFAULT_DEVICE_PLATFORM) => {
+    const deviceMetadata = await getDeviceMetadata(platformOS);
+    socket.emit(SOCKET_EVENTS.DEVICE_INFO_RESPONSE, deviceMetadata);
+};
+
 const emitAndroidDeviceJoin = async (socket) => {
-    const androidDeviceMetadata = await getAndroidDeviceMetadata();
-    socket.emit(SOCKET_EVENTS.DEVICE_JOIN, androidDeviceMetadata);
+    return emitDeviceJoin(socket, DEVICE_PLATFORMS.ANDROID);
 };
 
 const emitAndroidDeviceInfo = async (socket) => {
-    const androidDeviceMetadata = await getAndroidDeviceMetadata();
-    socket.emit(SOCKET_EVENTS.DEVICE_INFO_RESPONSE, androidDeviceMetadata);
+    return emitDeviceInfo(socket, DEVICE_PLATFORMS.ANDROID);
 };
 
 const emitClipboardMessage = (socket, message) => {
@@ -132,10 +207,13 @@ const emitClipboardMessage = (socket, message) => {
     return true;
 };
 
-const connectAndJoinSocket = (socket) =>
+const connectAndJoinSocket = (socket, {
+    platformOS = DEFAULT_DEVICE_PLATFORM,
+    joinDevice = emitDeviceJoin,
+} = {}) =>
     new Promise((resolve, reject) => {
         const joinAndResolve = () => {
-            emitAndroidDeviceJoin(socket)
+            joinDevice(socket, platformOS)
                 .then(() => resolve(socket))
                 .catch(reject);
         };
@@ -166,13 +244,28 @@ const connectAndJoinSocket = (socket) =>
 export {
     ANDROID_DEVICE_INFO,
     ANDROID_DEVICE_ID_STORAGE_KEY,
+    DEFAULT_DEVICE_PLATFORM,
+    DEVICE_ID_STORAGE_KEYS,
+    DEVICE_INFO_BY_PLATFORM,
+    DEVICE_PLATFORMS,
+    IOS_DEVICE_ID_STORAGE_KEY,
+    IOS_DEVICE_INFO,
     SOCKET_EVENTS,
     connectAndJoinSocket,
     createClipSyncSocket,
+    emitDeviceInfo,
+    emitDeviceJoin,
     emitAndroidDeviceInfo,
     emitAndroidDeviceJoin,
     emitClipboardMessage,
     getAndroidDeviceMetadata,
+    getDeviceMetadata,
+    getIosDeviceMetadata,
     getStableAndroidDeviceId,
+    getStableCurrentDeviceId,
+    getStableDeviceId,
+    getStableIosDeviceId,
+    normalizeDevicePlatform,
+    resetStableDeviceIdCache,
     resetStableAndroidDeviceIdCache,
 };

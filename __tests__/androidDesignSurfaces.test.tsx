@@ -4,6 +4,7 @@
 
 import 'react-native';
 import React from 'react';
+import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import renderer, {act} from 'react-test-renderer';
 import {TamaguiProvider, Theme} from 'tamagui';
@@ -61,9 +62,22 @@ const collectText = (node: any): string[] => {
 };
 
 describe('Android design surfaces', () => {
+  const originalPlatformOS = Platform.OS;
+
   beforeEach(() => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: 'android',
+    });
     jest.clearAllMocks();
     AsyncStorage.clear();
+  });
+
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: originalPlatformOS,
+    });
   });
 
   it('renders the refined auth shell copy on signup and login', async () => {
