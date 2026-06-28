@@ -274,20 +274,24 @@ final class ClipsyncNativeSocketManager {
     private void handleClipboardReceive(Socket callbackSocket, Object... args) {
         String content = readClipboardMessage(args);
         if (content == null || content.isEmpty()) {
+            Log.w(TAG, "Native clipboard receive skipped: empty payload");
             return;
         }
 
         synchronized (stateLock) {
             if (!isCurrentSocketLocked(callbackSocket) || !serviceEnabled) {
+                Log.w(TAG, "Native clipboard receive skipped: inactive socket");
                 return;
             }
         }
 
+        Log.i(TAG, "Native clipboard receive requested length=" + content.length());
         mainHandler.post(new Runnable() {
             @Override
             public void run() {
                 synchronized (stateLock) {
                     if (!isCurrentSocketLocked(callbackSocket) || !serviceEnabled) {
+                        Log.w(TAG, "Native clipboard apply skipped: inactive socket");
                         return;
                     }
                 }
@@ -320,7 +324,12 @@ final class ClipsyncNativeSocketManager {
         }
 
         ClipsyncSyncState.setLastClipboardFingerprint(appContext, content);
-        clipboardManager.setPrimaryClip(ClipData.newPlainText("ClipSync", content));
+        try {
+            clipboardManager.setPrimaryClip(ClipData.newPlainText("ClipSync", content));
+            Log.i(TAG, "Native clipboard applied length=" + content.length());
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Native clipboard apply failed", error);
+        }
     }
 
     private void startHeartbeatLocked() {
